@@ -181,6 +181,22 @@
     };
   }
 
+  // 숫자가 굴러가듯 바뀌기 (움직임 줄이기 설정이면 바로)
+  function countTo(el, target, suffix) {
+    const from = Number(el.dataset.v || target);
+    el.dataset.v = target;
+    const fmt = (n) => `${Math.round(n).toLocaleString("ko-KR")}${suffix}`;
+    if (from === target || matchMedia("(prefers-reduced-motion: reduce)").matches) return (el.textContent = fmt(target));
+    cancelAnimationFrame(el._raf);
+    const t0 = performance.now(), dur = 550;
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = fmt(from + (target - from) * e);
+      if (k < 1) el._raf = requestAnimationFrame(step);
+    };
+    el._raf = requestAnimationFrame(step);
+  }
+
   // ---------- 예상 요금 (법정 이송처치료) ----------
   const { estimate, won } = window.Fee;
   function departureTime() {
@@ -199,7 +215,7 @@
       f.extraKm ? [`추가 ${f.extraKm}km × ${won(f.perKm)}`, won(f.extra)] : null,
       f.surcharge ? [`할증 20% · ${f.surchargeReason}`, won(f.surcharge)] : null,
     ].filter(Boolean);
-    $("#stubFee").textContent = `${won(f.total)}${f.kmKnown ? "" : "~"}`;
+    countTo($("#stubFee"), f.total, f.kmKnown ? "원" : "원~");
     $("#stubLabel").textContent = f.kmKnown ? `예상 요금 · ${f.km}km` : `예상 요금 · 10km 이내`;
     $("#feeBox").innerHTML = `
       <div class="fee-total"><span>예상 요금${f.kmKnown ? "" : " (10km 이내 기준)"}</span><strong>${won(f.total)}${f.kmKnown ? "" : " ~"}</strong></div>
@@ -214,7 +230,15 @@
   }
   form.addEventListener("change", updateFee);
   form.addEventListener("input", (e) => {
-    if (e.target.name === "distanceKm") updateFee();
+    if (e.target.name === "distanceKm") {
+      $("#distanceRange").value = Math.min(60, Number(e.target.value) || 0);
+      updateFee();
+    }
+    if (e.target.id === "distanceRange") {
+      const v = Number(e.target.value);
+      form.distanceKm.value = v ? String(v) : "";
+      updateFee();
+    }
   });
   form.addEventListener("reset", () => setTimeout(updateFee, 0));
   updateFee();
@@ -360,7 +384,31 @@
     note.innerHTML = `${icon("save")}<span>지난번에 쓰던 내용을 불러왔어요. 처음부터 쓰려면 아래 초기화를 누르세요.</span>`;
     note.hidden = false;
   }
+  // ---------- 상황 고르기 → 긴급도·출동 시간 미리 채우기 ----------
+  const SCENES = {
+    urgent: { urgency: "긴급", when: "즉시" },
+    transfer: { urgency: "일반", when: "즉시" },
+    reserve: { urgency: "일반", when: "예약" },
+  };
+  $$(".scene").forEach((b) =>
+    b.addEventListener("click", () => {
+      const sc = SCENES[b.dataset.scene];
+      form.querySelector(`input[name="urgency"][value="${sc.urgency}"]`).checked = true;
+      form.querySelector(`input[name="when"][value="${sc.when}"]`).checked = true;
+      $("#reserveField").hidden = sc.when !== "예약";
+      $$(".scene").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      syncBand();
+      updateFee();
+      updateProgress();
+      saveDraft();
+      const target = sc.when === "예약" ? $("#s1") : $("#s2");
+      target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      setTimeout(() => (sc.when === "예약" ? $("#reserveAt") : $("#reqName")).focus({ preventScroll: true }), 450);
+    })
+  );
+
   loadDraft();
+  $("#distanceRange").value = Math.min(60, Number(form.distanceKm.value) || 0);
   syncBand();
   updateFee();
   updateProgress();

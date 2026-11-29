@@ -41,6 +41,17 @@
       </nav>
 
       <section id="tab-calls" class="panel active">
+        <div class="dash" id="dash" hidden>
+          <div class="dash-card">
+            <h2>상태별 콜 <small>누르면 걸러 보기</small></h2>
+            <div class="stat-row" id="statRow"></div>
+          </div>
+          <div class="dash-card">
+            <h2>요일·시간대별 접수 <small id="heatNote"></small></h2>
+            <div class="heat" id="heat" role="img"></div>
+            <div class="heat-axis" aria-hidden="true"><span></span><span>0시</span><span>6시</span><span>12시</span><span>18시</span></div>
+          </div>
+        </div>
         <div id="staleBanner" class="stale-banner" hidden></div>
         <div class="list-tools">
           <select id="statusFilter">
@@ -53,8 +64,8 @@
           </select>
           <button id="exportBtn" class="btn ghost" type="button">CSV 내보내기</button>
         </div>
-        <div id="callList" class="list"></div>
-        <div id="callEmpty" class="empty"><strong>접수된 콜이 없어요</strong><span>보호자가 접수하면 여기에 바로 걸립니다.</span></div>
+        <div id="callList" class="list"><article class="req ghost" aria-hidden="true"><span class="skel t"></span><span class="skel m"></span><span class="skel"></span><span class="skel b"></span></article><article class="req ghost" aria-hidden="true"><span class="skel t"></span><span class="skel m"></span><span class="skel"></span><span class="skel b"></span></article><article class="req ghost" aria-hidden="true"><span class="skel t"></span><span class="skel m"></span><span class="skel"></span><span class="skel b"></span></article></div>
+        <div id="callEmpty" class="empty" hidden><strong>접수된 콜이 없어요</strong><span>보호자가 접수하면 여기에 바로 걸립니다.</span></div>
       </section>
 
       <section id="tab-providers" class="panel">

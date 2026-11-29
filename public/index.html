@@ -36,6 +36,16 @@
   <main>
     <p id="lastTrack" class="last-track" hidden></p>
 
+    <section class="intro" aria-labelledby="introTitle">
+      <h2 id="introTitle">지금 어떤 상황인가요?</h2>
+      <p>고르면 접수서의 긴급도·출동 시간이 미리 채워져요. 나머지 칸만 쓰면 됩니다.</p>
+      <div class="scenes">
+        <button type="button" class="scene s-red" data-scene="urgent" aria-pressed="false"><b>지금 바로 가야 해요</b><span>갑자기 아프거나 다쳐서 병원 응급실로</span><span class="go"><em>긴급 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <button type="button" class="scene" data-scene="transfer" aria-pressed="false"><b>퇴원·전원이에요</b><span>병원에서 집으로, 다른 병원·요양원으로</span><span class="go"><em>일반 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <button type="button" class="scene s-green" data-scene="reserve" aria-pressed="false"><b>날짜가 정해진 진료예요</b><span>외래·검사·투석 등 미리 예약</span><span class="go"><em>예약 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+      </div>
+    </section>
+
     <details class="card fee-guide" id="feeGuide">
       <summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>구급차 이용 요금 안내 (법정요금)</summary>
       <div class="fee-cards">
@@ -272,6 +282,10 @@
             <div class="field">
               <label for="distanceKm">예상 이송거리 (km)</label>
               <input id="distanceKm" name="distanceKm" type="number" inputmode="decimal" min="0" max="500" step="0.1" placeholder="모르면 비워 두세요" />
+              <div class="range">
+                <input type="range" id="distanceRange" min="0" max="60" step="1" value="0" aria-label="예상 이송거리 조절 (km)" />
+                <div class="range-scale" aria-hidden="true"><span>0km</span><span>60km</span></div>
+              </div>
               <small class="hint"><a id="distanceLink" href="https://map.kakao.com" target="_blank" rel="noopener">카카오맵에서 거리 확인</a></small>
             </div>
             <div class="field">
