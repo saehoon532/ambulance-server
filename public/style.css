@@ -721,3 +721,50 @@ hr { border: 0; border-top: 1px dashed var(--line); margin: 16px 0; }
 .heat-axis span { grid-column: span 6; }
 @media (max-width: 860px) { .dash { grid-template-columns: 1fr; } .stat-row { grid-template-columns: repeat(3, 1fr); } }
 .heat-axis span:first-child { grid-column: span 1; }
+
+/* ---------- ② 일반·특수 비교표 ---------- */
+.compare { width: 100%; margin: 6px 0 4px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.compare th, .compare td { padding: 9px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+.compare thead th { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.compare tbody th { width: 72px; color: var(--ink-3); font-weight: 600; font-size: 13px; }
+.compare td.num { font-family: var(--num); font-size: 19px; font-weight: 700; }
+.compare [data-col] { transition: background .25s var(--ease); }
+.compare.pick-일반 [data-col="일반"], .compare.pick-특수 [data-col="특수"] { background: var(--tag-2); }
+.compare.pick-일반 thead [data-col="일반"], .compare.pick-특수 thead [data-col="특수"] { color: var(--ink); box-shadow: inset 0 3px 0 var(--navy); }
+:root[data-theme="dark"] .compare.pick-일반 thead [data-col="일반"], :root[data-theme="dark"] .compare.pick-특수 thead [data-col="특수"] { box-shadow: inset 0 3px 0 var(--blue); }
+
+/* ---------- ③ 진행 타임라인 ---------- */
+.timeline { list-style: none; margin: 18px 0 4px; padding: 0; }
+.timeline li { position: relative; display: flex; justify-content: space-between; gap: 12px; padding: 0 0 14px 24px; font-size: 15px; color: var(--ink-3); }
+.timeline li::before { content: ""; position: absolute; left: 4px; top: 6px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: var(--tag); }
+.timeline li::after { content: ""; position: absolute; left: 9px; top: 20px; bottom: 2px; width: 2px; background: var(--line-soft); }
+.timeline li:last-child::after { display: none; }
+.timeline li.on { color: var(--ink); font-weight: 600; }
+.timeline li.on::before { background: var(--green); border-color: var(--green); }
+.timeline li.cancel::before { background: var(--ink-3); border-color: var(--ink-3); }
+.timeline time { font-family: var(--num); font-size: 17px; font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+.timeline li:not(.on) time { font-weight: 600; color: var(--ink-3); }
+
+/* ---------- ④ 공유 · 하단 고정 전화 ---------- */
+.share-row { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 14px 0 10px; }
+.share-row .btn { width: 100%; }
+.callbar { position: sticky; bottom: 0; z-index: 10; margin: 0 -4px; padding: 10px 4px max(12px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--board) 35%); }
+.callbar .btn { width: 100%; min-height: 56px; font-size: 17px; box-shadow: var(--shadow-lift); }
+
+/* ---------- ⑤ 연결 끊김 ---------- */
+.offline { position: sticky; top: 58px; z-index: 19; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--ink); color: var(--board); font-size: 14px; font-weight: 600; }
+.offline svg.i { width: 16px; height: 16px; }
+.sheet-err { display: grid; gap: 8px; margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; background: var(--red-soft); color: var(--ink); font-size: 14.5px; }
+.sheet-err strong { color: var(--red); }
+.sheet-err .row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sheet-err .btn { min-height: 42px; }
+
+/* ---------- ⑥ 코치마크 ---------- */
+.coach-spot { position: fixed; z-index: 200; border-radius: 12px; box-shadow: 0 0 0 9999px rgba(6, 12, 16, .66); pointer-events: none; transition: all .45s var(--ease); }
+.coach-tip { position: fixed; z-index: 201; left: 16px; right: 16px; max-width: 380px; margin: 0 auto; padding: 16px 18px 14px; border-radius: 12px; background: var(--tag); color: var(--ink); box-shadow: var(--shadow-lift); transition: top .45s var(--ease); }
+.coach-tip b { display: block; margin-bottom: 4px; font-size: 16px; }
+.coach-tip p { margin: 0 0 12px; font-size: 14.5px; color: var(--ink-2); }
+.coach-tip .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.coach-tip .count { font-family: var(--num); font-size: 15px; color: var(--ink-3); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

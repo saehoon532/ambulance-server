@@ -361,6 +361,62 @@
     poll(true);
   });
 
+  // ---------- 처음 온 이송단에게 한 번만 짚어 주기 (코치마크) ----------
+  const COACH_KEY = "ambulance:coach:provider";
+  function maybeCoach() {
+    if (storage.get(COACH_KEY) || $("#boardView").hidden) return;
+    const swipe = $("#openList .swipe");
+    const steps = [
+      { el: $("#alertBtn"), title: "먼저 소리 알림을 켜 주세요", text: "새 콜이 오면 소리·진동·알림으로 알려 드려요. 휴대폰은 한 번 눌러야 소리를 낼 수 있어요." },
+      swipe
+        ? { el: swipe, title: "끝까지 밀어야 수락돼요", text: "화살표를 오른쪽 끝까지 밀면 이 콜이 배정돼요. 실수로 스쳐도 수락되지 않아요. 먼저 민 1곳만 배정됩니다." }
+        : { el: $("#openList").previousElementSibling, title: "대기 콜이 여기에 걸려요", text: "콜이 오면 이 아래에 태그로 걸려요. 화살표를 오른쪽 끝까지 밀어야 수락돼요." },
+      { el: $("#mineList").previousElementSibling, title: "수락한 콜은 여기로 옮겨져요", text: "보호자 전화, 출발지 지도, 이송 시작·완료 단추가 이 태그에 있어요." },
+    ].filter((x) => x.el);
+    let i = 0;
+    const spot = document.createElement("div");
+    spot.className = "coach-spot";
+    const tip = document.createElement("div");
+    tip.className = "coach-tip";
+    tip.setAttribute("role", "dialog");
+    tip.setAttribute("aria-live", "polite");
+    document.body.append(spot, tip);
+    const done = () => {
+      storage.set(COACH_KEY, "1");
+      spot.remove();
+      tip.remove();
+      removeEventListener("resize", place);
+    };
+    function place() {
+      const st = steps[i];
+      st.el.scrollIntoView({ block: "center", behavior: "instant" }); // 부드러운 스크롤이면 위치를 재기 전에 움직여서 어긋남
+      const r = st.el.getBoundingClientRect();
+      Object.assign(spot.style, { left: `${r.left - 6}px`, top: `${r.top - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
+      const below = r.bottom + 14 + 170 < innerHeight;
+      tip.style.top = `${below ? r.bottom + 14 : Math.max(12, r.top - 14 - tip.offsetHeight)}px`;
+    }
+    function showStep() {
+      const st = steps[i];
+      const last = i === steps.length - 1;
+      tip.innerHTML = `<b>${escapeHtml(st.title)}</b><p>${escapeHtml(st.text)}</p>
+        <div class="row"><span class="count">${i + 1} / ${steps.length}</span>
+        <span><button type="button" class="btn text sm" data-c="skip">건너뛰기</button>
+        <button type="button" class="btn primary sm" data-c="next">${last ? "알겠어요" : "다음"}</button></span></div>`;
+      place();
+      requestAnimationFrame(place);
+      $('[data-c="next"]', tip).focus();
+    }
+    tip.addEventListener("click", (e) => {
+      const c = e.target.closest("[data-c]");
+      if (!c) return;
+      if (c.dataset.c === "skip" || i === steps.length - 1) return done();
+      i++;
+      showStep();
+    });
+    addEventListener("resize", place);
+    showStep();
+  }
+
   // ---------- 시작 ----------
   function showPending(err) {
     const p = err.data && err.data.provider;
@@ -380,6 +436,7 @@
     const result = await poll(true);
     if (result === "auth" || result === "pending") return;
     show("boardView");
+    setTimeout(maybeCoach, 400);
     stopPolling();
     timer = setInterval(() => {
       if (!document.hidden) poll(false);

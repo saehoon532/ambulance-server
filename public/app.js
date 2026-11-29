@@ -177,7 +177,7 @@
       memo: f.memo.value.trim(),
       ambType: f.ambType.value,
       distanceKm: f.distanceKm.value,
-      holiday: f.holiday.checked,
+      holiday: false,
     };
   }
 
@@ -204,11 +204,12 @@
     return new Date();
   }
   function updateFee() {
+    $("#compareTbl").className = `compare pick-${form.ambType.value}`;
     const f = estimate({
       type: form.ambType.value,
       km: form.distanceKm.value,
       at: departureTime(),
-      holiday: form.holiday.checked,
+      holiday: false,
     });
     const rows = [
       [`${f.type}구급차 기본요금 (10km 이내)`, won(f.base)],
@@ -268,6 +269,8 @@
     $("#confirmList").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join("");
     $("#confirmFee").textContent = $("#stubFee").textContent;
     $("#confirmFeeLabel").textContent = $("#stubLabel").textContent;
+    $("#confirmErr").hidden = true;
+    $("#confirmGo").textContent = "이송 요청 접수";
     if (sheet.showModal) sheet.showModal();
     else sheet.setAttribute("open", "");
     $("#confirmGo").focus();
@@ -286,9 +289,16 @@
       sheet.classList.add("tear");
       setTimeout(() => (location.href = url), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450);
     } catch (err) {
-      toast(`접수 실패: ${err.message} — 119 또는 이송업체에 전화해 주세요.`);
+      // 실패해도 쓴 내용은 이 기기에 남아 있음 (자동 저장)
+      saveDraft();
+      const offline = !navigator.onLine || err instanceof TypeError;
+      const box = $("#confirmErr");
+      box.innerHTML = `<strong>${offline ? "인터넷 연결이 끊겨 접수하지 못했어요." : `접수하지 못했어요: ${escapeHtml(err.message)}`}</strong>
+        <span>쓴 내용은 이 기기에 그대로 남아 있어요. ${offline ? "연결되면 다시 눌러 주세요." : "잠시 뒤 다시 눌러 주세요."} 급하면 바로 전화하세요.</span>
+        <span class="row"><a class="btn danger sm" href="tel:119">${icon("phone")}119 신고</a></span>`;
+      box.hidden = false;
       go.disabled = false;
-      go.textContent = "이송 요청 접수";
+      go.textContent = "다시 접수하기";
     }
   });
 

@@ -116,6 +116,26 @@
 
     $("#cancelBtn").hidden = r.status !== "배차대기";
 
+    // 진행 기록 (서버가 남긴 시각만)
+    const tl = [
+      ["접수", r.createdAt],
+      ["이송단 배정", r.assignedAt],
+      ["환자 탑승 · 이송 시작", r.departedAt],
+      ["이송 완료", r.completedAt],
+    ];
+    if (r.status === "취소") tl.push(["요청 취소", r.canceledAt]);
+    $("#timeline").innerHTML = tl
+      .map(([k, at], i) => `<li class="${at ? "on" : ""}${k === "요청 취소" ? " cancel" : ""}"><span>${k}</span><time${at ? ` datetime="${escapeHtml(at)}"` : ""}>${at ? formatDateTime(at) : r.status === "취소" && i > 0 ? "" : "—"}</time></li>`)
+      .join("");
+
+    // 배정 뒤에는 화면 아래에 전화 단추 고정
+    const showCall = !!p && (r.status === "배차완료" || r.status === "이송중");
+    $("#callbar").hidden = !showCall;
+    if (showCall) {
+      $("#callbarBtn").href = tel(p.phone);
+      $("#callbarText").textContent = `${p.bizName}에 전화하기`;
+    }
+
     // 배정되는 순간 알림
     if (lastStatus === "배차대기" && r.status === "배차완료") {
       toast("이송단이 배정되었습니다!");
@@ -128,6 +148,19 @@
     clearInterval(timer);
     timer = null;
   }
+
+  // 가족에게 공유: 휴대폰 공유 창, 안 되면 주소 복사
+  $("#shareBtn").addEventListener("click", async () => {
+    const data = { title: "구급차 이송 진행 상황", text: `접수번호 ${id} 이송 진행 상황`, url: location.href };
+    try {
+      if (navigator.share) return await navigator.share(data);
+      await navigator.clipboard.writeText(location.href);
+      toast("주소를 복사했어요. 이 주소를 받은 사람은 진행 상황을 볼 수 있어요.");
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+      toast("공유하지 못했어요. 주소창의 주소를 복사해 보내 주세요.");
+    }
+  });
 
   $("#cancelBtn").addEventListener("click", async () => {
     if (!confirm("이송 요청을 취소할까요?")) return;

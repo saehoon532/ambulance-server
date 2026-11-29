@@ -206,7 +206,7 @@
           <div class="field">
             <label>이동 방법</label>
             <div class="seg small wrap">
-              <label><input type="radio" name="mobility" value="보행 가능" /><span>보행 가능</span></label>
+              <label><input type="radio" name="mobility" value="거동 가능" /><span>거동 가능</span></label>
               <label><input type="radio" name="mobility" value="휠체어" /><span>휠체어</span></label>
               <label><input type="radio" name="mobility" value="들것(누워서)" checked /><span>들것(누워서)</span></label>
             </div>
@@ -275,10 +275,22 @@
               <label><input type="radio" name="ambType" value="일반" checked /><span>일반구급차</span></label>
               <label><input type="radio" name="ambType" value="특수" /><span>특수구급차</span></label>
             </div>
-            <small class="hint">특수구급차: 중환자 이송용(인공호흡기 등 장비, 응급구조사 동승). 잘 모르면 일반으로 두고 이송단과 통화로 정하셔도 됩니다.</small>
+            <div class="table-wrap">
+              <table class="compare pick-일반" id="compareTbl">
+                <caption class="sr">일반구급차와 특수구급차 비교</caption>
+                <thead><tr><th scope="col"><span class="sr">구분</span></th><th scope="col" data-col="일반">일반구급차</th><th scope="col" data-col="특수">특수구급차</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">쓰는 경우</th><td data-col="일반">특수 장비가 필요 없는 이송 (퇴원·전원·외래 등)</td><td data-col="특수">중환자 이송</td></tr>
+                  <tr><th scope="row">장비·인력</th><td data-col="일반">이송단과 통화로 확인</td><td data-col="특수">인공호흡기 등 장비, 응급구조사 동승</td></tr>
+                  <tr><th scope="row">기본요금<br><small>10km 이내</small></th><td data-col="일반" class="num">40,000원</td><td data-col="특수" class="num">95,500원</td></tr>
+                  <tr><th scope="row">1km 추가</th><td data-col="일반" class="num">1,500원</td><td data-col="특수" class="num">2,300원</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <small class="hint">요금은 「응급의료에 관한 법률 시행규칙」 [별표 3] 의료기관·이송업체 기준입니다. 잘 모르면 일반으로 두고 이송단과 통화로 정하셔도 됩니다.</small>
             <small id="ambSuggest" class="hint suggest" hidden></small>
           </div>
-          <div class="grid">
+          <div>
             <div class="field">
               <label for="distanceKm">예상 이송거리 (km)</label>
               <input id="distanceKm" name="distanceKm" type="number" inputmode="decimal" min="0" max="500" step="0.1" placeholder="모르면 비워 두세요" />
@@ -287,10 +299,6 @@
                 <div class="range-scale" aria-hidden="true"><span>0km</span><span>60km</span></div>
               </div>
               <small class="hint"><a id="distanceLink" href="https://map.kakao.com" target="_blank" rel="noopener">카카오맵에서 거리 확인</a></small>
-            </div>
-            <div class="field">
-              <label>&nbsp;</label>
-              <label class="check"><input type="checkbox" name="holiday" /> 출동일이 공휴일 (일요일은 자동)</label>
             </div>
           </div>
           <div id="feeBox" class="fee-box" aria-live="polite"></div>
@@ -327,6 +335,7 @@
     <p class="hint">접수하면 서울 이송단에 바로 콜이 가고, 가장 먼저 수락한 곳이 출동합니다.</p>
     <dl class="confirm-list" id="confirmList"></dl>
     <div class="confirm-fee"><span id="confirmFeeLabel">예상 요금</span><strong id="confirmFee"></strong></div>
+    <div class="sheet-err" id="confirmErr" role="alert" hidden></div>
     <div class="sheet-actions">
       <button type="button" class="btn ghost" id="confirmBack">고치기</button>
       <button type="button" class="btn primary" id="confirmGo">이송 요청 접수</button>
