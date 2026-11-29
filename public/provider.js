@@ -221,6 +221,8 @@
   }
 
   function render() {
+    if (dragging) return void (renderPending = true); // 미는 중에는 다시 그리지 않음
+    renderPending = false;
     const { open, mine } = board;
     $("#openCount").textContent = open.length;
     $("#openCount").classList.toggle("zero", !open.length);
@@ -239,7 +241,11 @@
         <div class="req-route">${escapeHtml(c.fromArea)} <span class="arrow">→</span> ${escapeHtml(c.toArea)}</div>
         ${c.fee ? `<div class="fee-chip">${icon("card")}${escapeHtml(window.U.feeLine(c))}</div>` : ""}
         <div class="req-tags">${tagsOf(c).map((t) => `<span class="tag${/분째 대기$/.test(t) ? " red" : ""}">${escapeHtml(t)}</span>`).join("")}</div>
-        <button class="btn primary accept-btn" data-accept="${escapeHtml(c.id)}" type="button">수락하기</button>
+        <div class="swipe" data-swipe="${escapeHtml(c.id)}">
+          <span class="fill"></span>
+          <span class="lbl"><i>밀어서 수락</i></span>
+          <button type="button" class="knob" aria-label="이 콜 수락하기 (밀거나 Enter)">${icon("arrow")}</button>
+        </div>
       </article>`
       )
       .join("");
@@ -278,15 +284,60 @@
       .join("");
   }
 
-  $("#openList").addEventListener("click", async (e) => {
+  // ---------- 밀어서 수락 (실수로 눌러 수락되는 것 방지) ----------
+  let dragging = null;
+  let renderPending = false;
+  $("#openList").addEventListener("pointerdown", (e) => {
+    const knob = e.target.closest(".knob");
+    if (!knob) return;
+    const sw = knob.closest(".swipe");
+    if (sw.classList.contains("busy")) return;
+    try { knob.setPointerCapture(e.pointerId); } catch {}
+    sw.classList.remove("back");
+    dragging = { sw, knob, x0: e.clientX, max: sw.clientWidth - knob.offsetWidth - 8 };
+  });
+  $("#openList").addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const dx = Math.max(0, Math.min(dragging.max, e.clientX - dragging.x0));
+    dragging.dx = dx;
+    dragging.knob.style.transform = `translateX(${dx}px)`;
+    $(".fill", dragging.sw).style.width = `${dx + 60}px`;
+  });
+  const endDrag = () => {
+    if (!dragging) return;
+    const { sw, knob, dx = 0, max } = dragging;
+    dragging = null;
+    if (dx < max * 0.85 && renderPending) setTimeout(render, 450);
+    if (dx >= max * 0.85) {
+      knob.style.transform = `translateX(${max}px)`;
+      accept(sw);
+    } else {
+      sw.classList.add("back");
+      knob.style.transform = "";
+      $(".fill", sw).style.width = "";
+    }
+  };
+  $("#openList").addEventListener("pointerup", endDrag);
+  $("#openList").addEventListener("pointercancel", endDrag);
+  $("#openList").addEventListener("keydown", (e) => {
+    const knob = e.target.closest(".knob");
+    if (knob && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      accept(knob.closest(".swipe"));
+    }
+  });
+  $("#openList").addEventListener("click", (e) => {
     const card = e.target.closest("[data-open]");
     if (card && fresh.delete(card.dataset.open)) card.classList.remove("fresh");
-    const id = e.target.dataset.accept;
-    if (!id) return;
-    e.target.disabled = true;
-    e.target.textContent = "수락 중…";
+  });
+
+  async function accept(sw) {
+    const id = sw.dataset.swipe;
+    sw.classList.add("busy");
+    $(".lbl i", sw).textContent = "수락 중…";
     try {
       await authed(`/api/provider/calls/${encodeURIComponent(id)}/accept`, { method: "POST" });
+      fresh.delete(id);
       toast("배정되었습니다! 보호자에게 바로 전화해 주세요.");
       if (navigator.vibrate) navigator.vibrate(200);
     } catch (err) {
@@ -294,7 +345,7 @@
     }
     await poll(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  });
+  }
 
   $("#mineList").addEventListener("click", async (e) => {
     const status = e.target.dataset.status;

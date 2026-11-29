@@ -130,6 +130,7 @@
     const activeN = calls.filter((r) => r.status === "배차대기" || r.status === "배차완료" || r.status === "이송중").length;
     $("#callCount").textContent = activeN;
     $("#callCount").classList.toggle("zero", !activeN);
+    renderDash();
     const filter = $("#statusFilter").value;
     const list = calls.filter((r) => !filter || r.status === filter);
     $("#callEmpty").hidden = list.length > 0;
@@ -183,6 +184,38 @@
       toast(err.message);
     }
     loadAll();
+  });
+
+  // ---------- 현황판: 상태별 숫자 + 요일·시간대 잔디 (실제 접수 기록으로만) ----------
+  const STATS = [["배차대기", "c-wait"], ["배차완료", "c-assigned"], ["이송중", "c-moving"], ["완료", "c-done"], ["취소", "c-cancel"]];
+  const DAYS = ["월", "화", "수", "목", "금", "토", "일"];
+  function renderDash() {
+    $("#dash").hidden = !calls.length;
+    if (!calls.length) return;
+    const filter = $("#statusFilter").value;
+    $("#statRow").innerHTML = STATS.map(([st, cls]) => {
+      const n = calls.filter((r) => r.status === st).length;
+      return `<button type="button" class="stat ${cls}" data-stat="${st}" aria-pressed="${filter === st}"><b>${n}</b><span>${st}</span></button>`;
+    }).join("");
+    const grid = DAYS.map(() => Array(24).fill(0));
+    calls.forEach((r) => {
+      const d = new Date(r.createdAt);
+      if (isNaN(d)) return;
+      grid[(d.getDay() + 6) % 7][d.getHours()]++;
+    });
+    const max = Math.max(1, ...grid.flat());
+    $("#heat").innerHTML = grid
+      .map((row, i) => `<span>${DAYS[i]}</span>` + row.map((c, h) => `<i data-l="${c ? Math.ceil((c / max) * 4) : 0}" title="${DAYS[i]} ${h}시 · ${c}건"></i>`).join(""))
+      .join("");
+    $("#heat").setAttribute("aria-label", `요일·시간대별 접수 건수, 가장 많은 칸 ${max}건`);
+    $("#heatNote").textContent = `접수 ${calls.length}건 기준`;
+  }
+  $("#statRow").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-stat]");
+    if (!b) return;
+    const sel = $("#statusFilter");
+    sel.value = sel.value === b.dataset.stat ? "" : b.dataset.stat;
+    renderCalls();
   });
 
   // ---------- 이송단 ----------

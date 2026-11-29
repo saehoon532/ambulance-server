@@ -15,6 +15,7 @@
   }
   $("#ticket").textContent = `접수번호 ${id}`;
   $("#ticketNo").textContent = id;
+  $("#ticketNo").classList.remove("skel");
 
   async function refresh() {
     let r;
@@ -35,7 +36,31 @@
     }
   }
 
+  // 경로 선: 단계에 따라 선이 채워지고 구급차 표시가 움직임
+  const ROUTE_P = { 배차대기: 0, 배차완료: 0, 이송중: 0.55, 완료: 1 };
+  const short = (a) => String(a || "").replace(/^(서울특별시|서울시|서울)\s*/, "").split(/\s+/).slice(0, 3).join(" ");
+  function renderRoute(r) {
+    const box = $("#route");
+    box.hidden = r.status === "취소";
+    if (box.hidden) return;
+    const path = $("#routeDone");
+    const len = path.getTotalLength();
+    const p = ROUTE_P[r.status] ?? 0;
+    path.style.strokeDasharray = `${len}`;
+    path.style.strokeDashoffset = `${len * (1 - p)}`;
+    const car = $("#routeCar");
+    car.toggleAttribute("hidden", r.status === "배차대기"); // SVG 요소는 .hidden 속성이 없어 attribute로
+    const pt = path.getPointAtLength(len * p);
+    car.style.transform = `translate(${pt.x}px, ${pt.y}px)`;
+    $(".halo", car).style.display = r.status === "완료" ? "none" : "";
+    $("#routeFrom").textContent = short(r.fromAddr) || "출발지";
+    $("#routeTo").textContent = short(r.toAddr) || "도착지";
+  }
+
   function render(r) {
+    $("#trackCard").classList.remove("loading");
+    $("#headline").classList.remove("skel");
+    renderRoute(r);
     const idx = ORDER.indexOf(r.status);
     $$(".step-item").forEach((el, i) => {
       el.classList.toggle("done", r.status !== "취소" && i < idx);

@@ -29,12 +29,12 @@
   </div>
 
   <main>
-    <section class="card tagcard track-card" id="trackCard">
+    <section class="card tagcard track-card loading" id="trackCard">
       <div class="ticket-stub">
-        <div><span>접수번호</span><strong id="ticketNo">—</strong></div>
+        <div><span>접수번호</span><strong id="ticketNo" class="skel">000000-0000-000</strong></div>
         <span id="statusPill" class="status"></span>
       </div>
-      <h2 id="headline" class="track-headline">불러오는 중…</h2>
+      <h2 id="headline" class="track-headline skel">불러오는 중…</h2>
       <p id="subline" class="hint"></p>
       <p id="searching" class="searching" hidden><i aria-hidden="true"></i><span>이송단이 콜을 확인하고 있어요</span></p>
       <div class="steps" id="steps">
@@ -42,6 +42,23 @@
         <div class="step-item" data-s="배차완료"><span>2</span>배정 · 출동 준비</div>
         <div class="step-item" data-s="이송중"><span>3</span>이송 중</div>
         <div class="step-item" data-s="완료"><span>4</span>완료</div>
+      </div>
+
+      <div class="route" id="route">
+        <svg viewBox="0 0 320 72" role="img" aria-labelledby="routeDesc">
+          <desc id="routeDesc">출발지에서 도착지까지의 진행 단계</desc>
+          <path id="routeBase" class="base" d="M16 52 C 96 -4, 224 92, 304 22" />
+          <path id="routeDone" class="done-line" d="M16 52 C 96 -4, 224 92, 304 22" />
+          <circle class="pin" cx="16" cy="52" r="7" />
+          <circle class="pin end" cx="304" cy="22" r="7" />
+          <g id="routeCar" class="car" hidden>
+            <circle class="halo" cx="0" cy="0" r="16" />
+            <rect x="-13" y="-10" width="26" height="20" rx="5" />
+            <path d="M0 -5v10M-5 0h10" />
+          </g>
+        </svg>
+        <div class="route-labels"><span id="routeFrom">출발지</span><span id="routeTo">도착지</span></div>
+        <p class="route-note" id="routeNote">실제 위치가 아니라 진행 단계를 보여 주는 그림이에요.</p>
       </div>
 
       <div id="staleBox" class="stale-box" hidden>
