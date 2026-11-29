@@ -163,7 +163,7 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .progress a.now b { border-color: var(--ink); color: var(--ink); }
 .progress a.now.done b { border-color: var(--green); color: #fff; }
 
-main.wide { max-width: 1100px; }
+main.wide { max-width: 1200px; }
 main.wide > .auth-card { max-width: 440px; margin: 24px auto; }
 main.wide .list { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); align-items: start; }
 main { max-width: 760px; margin: 0 auto; padding: 18px 16px 24px; }
@@ -340,10 +340,11 @@ details[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
   border-top: 2px dashed var(--line);
 }
 .stub-fee { flex: 1; min-width: 0; line-height: 1.2; }
-.stub-fee span { display: block; font-size: 12.5px; color: var(--ink-3); }
+.stub-fee span { display: block; font-size: 12.5px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stub-fee strong { font-family: var(--num); font-size: 28px; font-weight: 700; letter-spacing: .01em; }
 .stub .btn.primary { min-height: 54px; padding: 0 22px; font-size: 17px; }
 .stub .btn.text { min-height: 54px; }
+.stub-prog { display: none; }
 .saved-note { margin: 10px 2px 0; font-size: 12.5px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
 .saved-note svg.i { width: 14px; height: 14px; }
 
@@ -776,3 +777,30 @@ hr { border: 0; border-top: 1px dashed var(--line); margin: 16px 0; }
 .seg.avpu span small { font-size: 12.5px; font-weight: 500; opacity: .8; line-height: 1.35; }
 .seg.avpu input:checked + span b { color: inherit; }
 #consciousWarn a { color: var(--red); font-weight: 800; }
+
+/* ---------- 넓은 화면: 양옆으로 넓게 (PC) ---------- */
+@media (min-width: 1024px) {
+  main.roomy, .progress ol { max-width: 1200px; padding-left: 32px; padding-right: 32px; }
+  .progress ol { justify-content: space-between; }
+  /* 왼쪽 접수서, 오른쪽 따라오는 요금·접수 칸 */
+  #requestForm { display: grid; grid-template-columns: minmax(0, 1fr) 340px; column-gap: 28px; align-items: start; }
+  #requestForm > .form-cols, #requestForm > .saved-note { grid-column: 1; }
+  #requestForm > .actions { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: 130px; bottom: auto; margin: 0; padding: 0; }
+  .actions .stub { flex-wrap: wrap; padding: 22px 20px 18px; }
+  .actions .stub::before { display: none; }
+  .actions .stub-fee { flex: 1 0 100%; padding-bottom: 16px; border-bottom: 2px dashed var(--line); }
+  .stub-prog { display: block; flex: 1 0 100%; margin: 14px 0 16px; font-size: 14px; color: var(--ink-2); line-height: 1.5; }
+  .stub-prog b { font-family: var(--num); font-size: 18px; color: var(--ink); }
+  .stub-prog svg.i { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; color: var(--green); }
+  .stub-prog b { margin-right: 2px; }
+  .actions .stub-fee strong { font-size: 38px; }
+  .actions .stub .btn.primary { flex: 1; }
+  .actions .stub .btn.text { order: 3; flex: 1 0 100%; min-height: 40px; margin-top: 4px; }
+  .fee-guide .fee-cards { grid-template-columns: repeat(2, 1fr); }
+  .track-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 40px; }
+  .track-side { padding-left: 40px; border-left: 2px dashed var(--line); }
+  .track-side .track-info { margin-top: 0; }
+  .callbar { max-width: 520px; margin-left: auto; }
+  .board-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  .board-cols .section-title { margin-top: 8px; }
+}

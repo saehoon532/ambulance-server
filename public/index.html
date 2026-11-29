@@ -33,7 +33,7 @@
     <ol id="progList"></ol>
   </nav>
 
-  <main>
+  <main class="roomy">
     <p id="lastTrack" class="last-track" hidden></p>
 
     <section class="intro" aria-labelledby="introTitle">
@@ -85,6 +85,7 @@
     <section id="tab-request">
       <form id="requestForm" novalidate>
 
+        <div class="form-cols">
         <fieldset class="card" id="s1" data-short="긴급도">
           <legend><span class="step">1</span>긴급도 · 출동 시간</legend>
           <div class="seg urg" role="radiogroup" aria-label="긴급도">
@@ -314,11 +315,14 @@
           </label>
         </fieldset>
 
+        </div>
+
         <p class="saved-note" id="savedNote" hidden></p>
 
         <div class="actions">
           <div class="stub">
             <div class="stub-fee"><span id="stubLabel">예상 요금</span><strong id="stubFee">-</strong></div>
+            <p class="stub-prog" id="stubProg"></p>
             <button type="button" id="resetBtn" class="btn text">초기화</button>
             <button type="submit" class="btn primary">접수하기</button>
           </div>
