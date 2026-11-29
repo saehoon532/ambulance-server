@@ -178,5 +178,22 @@
   }
   initTheme();
 
+  // ---------- 연결 끊김 안내 (모든 화면) ----------
+  function initOffline() {
+    const bar = document.createElement("div");
+    bar.className = "offline";
+    bar.setAttribute("role", "status");
+    bar.hidden = navigator.onLine;
+    bar.innerHTML = `${icon("alert")}<span>인터넷 연결이 끊겼어요. 다시 연결되면 자동으로 이어서 확인해요.</span>`;
+    const header = document.querySelector(".topbar");
+    if (header) header.after(bar);
+    addEventListener("offline", () => (bar.hidden = false));
+    addEventListener("online", () => {
+      bar.hidden = true;
+      toast("인터넷이 다시 연결됐어요.");
+    });
+  }
+  initOffline();
+
   window.U = { icon, $, $$, api, toast, escapeHtml, formatPhone, formatDateTime, ago, tel, mapLink, summarize, storage, won, feeLine };
 })();
