@@ -344,7 +344,7 @@ details[open] > summary::after { transform: rotate(-135deg) translateY(-1px); }
 .stub-fee strong { font-family: var(--num); font-size: 28px; font-weight: 700; letter-spacing: .01em; }
 .stub .btn.primary { min-height: 54px; padding: 0 22px; font-size: 17px; }
 .stub .btn.text { min-height: 54px; }
-.stub-prog { display: none; }
+.stub-prog, .stub-src { display: none; }
 .saved-note { margin: 10px 2px 0; font-size: 12.5px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
 .saved-note svg.i { width: 14px; height: 14px; }
 
@@ -793,6 +793,7 @@ hr { border: 0; border-top: 1px dashed var(--line); margin: 16px 0; }
   .stub-prog b { font-family: var(--num); font-size: 18px; color: var(--ink); }
   .stub-prog svg.i { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; color: var(--green); }
   .stub-prog b { margin-right: 2px; }
+  .stub-src { display: block; order: 4; flex: 1 0 100%; margin: 10px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
   .actions .stub-fee strong { font-size: 38px; }
   .actions .stub .btn.primary { flex: 1; }
   .actions .stub .btn.text { order: 3; flex: 1 0 100%; min-height: 40px; margin-top: 4px; }
@@ -804,3 +805,6 @@ hr { border: 0; border-top: 1px dashed var(--line); margin: 16px 0; }
   .board-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
   .board-cols .section-title { margin-top: 8px; }
 }
+
+.hint.src { font-size: 12.5px; }
+.fee-total strong { white-space: nowrap; }

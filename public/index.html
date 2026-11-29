@@ -41,7 +41,7 @@
       <p>고르면 접수서의 긴급도·출동 시간이 미리 채워져요. 나머지 칸만 쓰면 됩니다.</p>
       <div class="scenes">
         <button type="button" class="scene s-red" data-scene="urgent" aria-pressed="false"><b>지금 바로 가야 해요</b><span>갑자기 아프거나 다쳐서 병원 응급실로</span><span class="go"><em>긴급 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
-        <button type="button" class="scene" data-scene="transfer" aria-pressed="false"><b>퇴원·전원이에요</b><span>병원에서 집으로, 다른 병원·요양원으로</span><span class="go"><em>일반 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <button type="button" class="scene" data-scene="transfer" aria-pressed="false"><b>입원·퇴원·전원이에요</b><span>집에서 병원으로, 병원에서 집·다른 병원·요양원으로</span><span class="go"><em>일반 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
         <button type="button" class="scene s-green" data-scene="reserve" aria-pressed="false"><b>날짜가 정해진 진료예요</b><span>외래·검사·투석 등 미리 예약</span><span class="go"><em>예약 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
       </div>
     </section>
@@ -79,7 +79,7 @@
         <li><strong>119구급차는 거리와 관계없이 무료</strong>입니다. 생명이 위급한 상황은 119를 이용하세요.</li>
         <li>이 사이트의 이송단은 「의료기관·이송업체 등」 요금이 적용됩니다.</li>
       </ul>
-      <p class="hint">출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정)</p>
+      <p class="hint src">출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정, 2026. 8. 14. 시행)</p>
     </details>
     <!-- 이송 요청 -->
     <section id="tab-request">
@@ -289,7 +289,8 @@
                 </tbody>
               </table>
             </div>
-            <small class="hint">요금은 「응급의료에 관한 법률 시행규칙」 [별표 3] 의료기관·이송업체 기준입니다. 잘 모르면 일반으로 두고 이송단과 통화로 정하셔도 됩니다.</small>
+            <small class="hint src">출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정, 2026. 8. 14. 시행) · 의료기관·이송업체 요금</small>
+            <small class="hint">잘 모르면 일반으로 두고 이송단과 통화로 정하셔도 됩니다.</small>
             <small id="ambSuggest" class="hint suggest" hidden></small>
           </div>
           <div>
@@ -323,6 +324,7 @@
           <div class="stub">
             <div class="stub-fee"><span id="stubLabel">예상 요금</span><strong id="stubFee">-</strong></div>
             <p class="stub-prog" id="stubProg"></p>
+            <p class="stub-src">법정 요금 출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] (2026. 7. 13. 개정, 2026. 8. 14. 시행)</p>
             <button type="button" id="resetBtn" class="btn text">초기화</button>
             <button type="submit" class="btn primary">접수하기</button>
           </div>
@@ -340,6 +342,7 @@
     <p class="hint">접수하면 서울 이송단에 바로 콜이 가고, 가장 먼저 수락한 곳이 출동합니다.</p>
     <dl class="confirm-list" id="confirmList"></dl>
     <div class="confirm-fee"><span id="confirmFeeLabel">예상 요금</span><strong id="confirmFee"></strong></div>
+    <p class="hint src" style="margin:-6px 0 14px">법정 요금 출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정, 2026. 8. 14. 시행)</p>
     <div class="sheet-err" id="confirmErr" role="alert" hidden></div>
     <div class="sheet-actions">
       <button type="button" class="btn ghost" id="confirmBack">고치기</button>
