@@ -225,7 +225,8 @@
       <ul class="fee-lines">${rows.map(([k, v]) => `<li><span>${escapeHtml(k)}</span><span>${v}</span></li>`).join("")}</ul>
       <p class="hint">실제 요금은 환자가 실제 탑승한 거리로 정산되며, 병원 도착 후 30분이 넘게 대기하면 10분당 6,000원이 더해집니다.${
         f.kmKnown ? "" : " 거리를 입력하면 더 정확해집니다."
-      }</p>`;
+      }</p>
+      <p class="hint src">출처: ${escapeHtml(window.Fee.SOURCE)}</p>`;
     // 장비·의식 상태를 보고 특수구급차 권유
     // 통증에만 반응(P)·반응 없음(U)이면 119 안내 + 특수구급차 권유
     const low = /^[PU]/.test(form.conscious.value);

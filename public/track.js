@@ -108,7 +108,7 @@
       ["출동", r.when === "예약" ? `예약 ${String(r.reserveAt).replace("T", " ")}` : r.urgency === "긴급" ? "즉시 (긴급)" : "즉시"],
       ["출발", r.fromAddr],
       ["도착", r.toAddr],
-      r.fee && ["예상 요금", `${window.U.feeLine(r)}\n실제 탑승 거리·대기시간으로 정산됩니다.`],
+      r.fee && ["예상 요금", `${window.U.feeLine(r)}\n실제 탑승 거리·대기시간으로 정산됩니다. 법정 요금 출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정, 2026. 8. 14. 시행)`],
     ]
       .filter(Boolean)
       .map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v).replace(/\n/g, "<br><small class=\"hint\">")}${v.includes("\n") ? "</small>" : ""}</dd>`)
