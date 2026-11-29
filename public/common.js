@@ -71,7 +71,7 @@
   // 접수 내용 전체를 글로 정리 (수락한 이송단·관리자용)
   function summarize(r) {
     const lines = [];
-    lines.push(`[구급차 이송 요청] ${r.urgency === "긴급" ? "🚨긴급" : "일반"}`);
+    lines.push(`[구급차 이송 요청] ${r.urgency === "긴급" ? "[긴급]" : "일반"}`);
     lines.push(`접수번호: ${r.id}`);
     lines.push(`출동: ${r.when === "예약" ? "예약 " + String(r.reserveAt).replace("T", " ") : "즉시"}${r.roundTrip ? " / 왕복" : ""}`);
     lines.push("");
@@ -135,5 +135,48 @@
     },
   };
 
-  window.U = { $, $$, api, toast, escapeHtml, formatPhone, formatDateTime, ago, tel, mapLink, summarize, storage, won, feeLine };
+
+  // ---------- 아이콘 (선 아이콘, 같은 굵기) ----------
+  const ICONS = {
+    phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    truck: '<path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+    inbox: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/>',
+    save: '<path d="M20 6 9 17l-5-5"/>',
+    arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  };
+  const icon = (name, cls = "") => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+
+  // ---------- 화면 모드 (밝게/어둡게) ----------
+  const THEME_KEY = "ambulance:theme";
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t;
+    const b = document.getElementById("themeBtn");
+    if (b) {
+      b.innerHTML = icon(t === "dark" ? "sun" : "moon");
+      b.setAttribute("aria-label", t === "dark" ? "밝은 화면으로" : "어두운 화면으로");
+      b.title = b.getAttribute("aria-label");
+    }
+  }
+  function initTheme() {
+    let t = null;
+    try { t = localStorage.getItem(THEME_KEY); } catch {}
+    if (!t) t = document.documentElement.dataset.defaultTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    applyTheme(t);
+    const b = document.getElementById("themeBtn");
+    if (b) b.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(next);
+      try { localStorage.setItem(THEME_KEY, next); } catch {}
+    });
+  }
+  initTheme();
+
+  window.U = { icon, $, $$, api, toast, escapeHtml, formatPhone, formatDateTime, ago, tel, mapLink, summarize, storage, won, feeLine };
 })();

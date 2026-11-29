@@ -14,6 +14,7 @@
     return;
   }
   $("#ticket").textContent = `접수번호 ${id}`;
+  $("#ticketNo").textContent = id;
 
   async function refresh() {
     let r;
@@ -41,6 +42,10 @@
       el.classList.toggle("now", r.status !== "취소" && i === idx);
     });
     $("#steps").classList.toggle("canceled", r.status === "취소");
+    $("#trackCard").dataset.s = r.status;
+    $("#statusPill").className = `status status-${r.status}`;
+    $("#statusPill").textContent = r.status;
+    $("#searching").hidden = r.status !== "배차대기";
 
     const head = {
       배차대기: "서울 이송단에 요청을 보냈습니다",

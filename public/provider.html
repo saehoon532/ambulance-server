@@ -1,21 +1,26 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-default-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>이송단 콜 받기</title>
+  <script>try{var t=localStorage.getItem("ambulance:theme");if(!t)t=document.documentElement.dataset.defaultTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
+  <meta name="theme-color" content="#17324d" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <span class="brand-icon" aria-hidden="true">+</span>
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 30 38"><path d="M4 1h22a3 3 0 0 1 3 3v31a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V4a3 3 0 0 1 3-3z" fill="#f2f6f8"/><path d="M1 4a3 3 0 0 1 3-3h22a3 3 0 0 1 3 3v5H1z" fill="#c8262c"/><circle cx="15" cy="15.5" r="2.6" fill="#17324d"/><path d="M4 27h22" stroke="#17324d" stroke-width="1.6" stroke-dasharray="2.5 2"/><path d="M10 32h10" stroke="#17324d" stroke-width="2.4" stroke-linecap="round"/></svg></span>
       <div>
         <h1>이송단 콜 받기</h1>
         <p class="sub" id="meLine">서울 사설구급차 이송단 전용</p>
       </div>
     </div>
-    <button id="logoutBtn" class="call-btn" type="button" hidden>로그아웃</button>
+    <div class="top-actions">
+      <button id="themeBtn" class="theme-btn" type="button" aria-label="화면 모드"></button>
+      <button id="logoutBtn" class="call-btn" type="button" hidden>로그아웃</button>
+    </div>
   </header>
 
   <main>
@@ -26,7 +31,7 @@
         <button class="tab" data-auth="signup" type="button">이송단 가입</button>
       </nav>
 
-      <form id="loginForm" class="card">
+      <form id="loginForm" class="card auth-card">
         <div class="field">
           <label for="loginPhone">휴대폰 번호</label>
           <input id="loginPhone" type="tel" inputmode="tel" autocomplete="username" placeholder="010-0000-0000" required />
@@ -35,10 +40,10 @@
           <label for="loginPw">비밀번호</label>
           <input id="loginPw" type="password" autocomplete="current-password" required />
         </div>
-        <button class="btn primary" type="submit">로그인</button>
+        <button class="btn primary" type="submit" style="width:100%">로그인</button>
       </form>
 
-      <form id="signupForm" class="card" hidden>
+      <form id="signupForm" class="card auth-card" hidden>
         <div class="field">
           <label for="bizSearch">업체 찾기 (공공데이터 등록 업체)</label>
           <div class="inline">
@@ -72,13 +77,13 @@
           <label for="signPw">비밀번호 (6자 이상) <em>*</em></label>
           <input id="signPw" type="password" autocomplete="new-password" minlength="6" required />
         </div>
-        <button class="btn primary" type="submit">가입 신청</button>
+        <button class="btn primary" type="submit" style="width:100%">가입 신청</button>
         <p class="hint">가입 후 관리자가 승인하면 콜을 받을 수 있습니다. 보호자에게는 수락한 이송단의 업체명·담당자·전화번호·차량번호가 보입니다.</p>
       </form>
     </section>
 
     <!-- 승인 대기 -->
-    <section id="pendingView" class="card" hidden>
+    <section id="pendingView" class="card auth-card" hidden>
       <h2 class="track-headline">관리자 승인 대기 중</h2>
       <p id="pendingText" class="hint"></p>
       <button id="recheckBtn" class="btn ghost" type="button">승인 여부 다시 확인</button>
@@ -89,16 +94,16 @@
       <div class="board-bar">
         <span id="liveDot" class="live-dot"></span>
         <span id="liveText">연결 중…</span>
-        <button id="alertBtn" class="btn ghost sm" type="button">🔔 소리·알림 켜기</button>
+        <button id="alertBtn" class="btn primary sm" type="button">소리·알림 켜기</button>
       </div>
 
       <h2 class="section-title">내가 잡은 콜</h2>
       <div id="mineList" class="list"></div>
-      <p id="mineEmpty" class="empty">진행 중인 콜이 없습니다.</p>
+      <div id="mineEmpty" class="empty"><strong>진행 중인 콜이 없어요</strong><span>아래 대기 콜에서 수락하면 여기에 걸립니다.</span></div>
 
       <h2 class="section-title">대기 중인 콜 <span id="openCount" class="badge">0</span></h2>
       <div id="openList" class="list"></div>
-      <p id="openEmpty" class="empty">지금 대기 중인 콜이 없습니다. 새 콜이 오면 소리로 알려 드립니다.</p>
+      <div id="openEmpty" class="empty"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></svg><strong>지금 대기 중인 콜이 없어요</strong><span>새 콜이 오면 소리·진동으로 알려 드려요. 화면을 켜 두세요.</span></div>
     </section>
   </main>
 

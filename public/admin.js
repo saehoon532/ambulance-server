@@ -75,7 +75,7 @@
     const banner = $("#staleBanner");
     banner.hidden = !stale.length;
     banner.innerHTML = stale.length
-      ? `⏰ <strong>${stale.length}건</strong>이 오래 대기 중입니다: ` +
+      ? `<strong>${stale.length}건</strong>이 오래 대기 중입니다: ` +
         stale.map((r) => `${escapeHtml(r.ptName)} ${r.waitingMin}분째${r.urgency === "긴급" ? "(긴급)" : ""}`).join(", ") +
         ` — 이송단에 직접 전화하거나 보호자에게 연락해 주세요.`
       : "";
@@ -127,14 +127,16 @@
 
   // ---------- 콜 현황 ----------
   function renderCalls() {
-    $("#callCount").textContent = calls.filter((r) => r.status === "배차대기" || r.status === "배차완료" || r.status === "이송중").length;
+    const activeN = calls.filter((r) => r.status === "배차대기" || r.status === "배차완료" || r.status === "이송중").length;
+    $("#callCount").textContent = activeN;
+    $("#callCount").classList.toggle("zero", !activeN);
     const filter = $("#statusFilter").value;
     const list = calls.filter((r) => !filter || r.status === filter);
     $("#callEmpty").hidden = list.length > 0;
     $("#callList").innerHTML = list
       .map(
         (r) => `
-      <article class="req ${r.urgency === "긴급" ? "urgent" : ""}" data-id="${escapeHtml(r.id)}">
+      <article class="req ${r.urgency === "긴급" ? "urgent" : r.when === "예약" ? "reserve" : "normal"}${r.stale ? " stale" : ""}" data-id="${escapeHtml(r.id)}">
         <div class="req-head">
           <div>
             <strong>${escapeHtml(r.ptName)}</strong>
@@ -143,12 +145,12 @@
           <span class="status status-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
         </div>
         <div class="req-route">${escapeHtml(r.fromAddr)} <span class="arrow">→</span> ${escapeHtml(r.toAddr)}</div>
-        ${r.fee ? `<div class="fee-chip">💳 ${escapeHtml(window.U.feeLine(r))}</div>` : ""}
+        ${r.fee ? `<div class="fee-chip">${window.U.icon("card")}${escapeHtml(window.U.feeLine(r))}</div>` : ""}
         <div class="req-meta">${
           r.provider
             ? `배정: <strong>${escapeHtml(r.provider.bizName)}</strong> ${escapeHtml(r.provider.contactName)} · <a href="${tel(r.provider.phone)}">${escapeHtml(formatPhone(r.provider.phone))}</a>${r.provider.vehicleNo ? " · " + escapeHtml(r.provider.vehicleNo) : ""} · ${formatDateTime(r.assignedAt)}`
             : r.status === "배차대기"
-            ? `아직 수락한 이송단 없음 · ${r.waitingMin}분째 대기${r.stale ? ` <span class="tag red">⏰ 기준 ${r.staleLimit}분 초과</span>` : ""}${r.staleAlertedAt ? " · 재알림 보냄" : ""}`
+            ? `아직 수락한 이송단 없음 · ${r.waitingMin}분째 대기${r.stale ? ` <span class="tag red">기준 ${r.staleLimit}분 초과</span>` : ""}${r.staleAlertedAt ? " · 재알림 보냄" : ""}`
             : ""
         }${r.releasedBy && r.releasedBy.length ? ` · 반납: ${escapeHtml(r.releasedBy.join(", "))}` : ""}</div>
         <details><summary class="hint">전체 내용</summary><pre>${escapeHtml(summarize(r))}</pre></details>
@@ -188,7 +190,9 @@
   function renderProviders() {
     const order = { pending: 0, approved: 1, suspended: 2, rejected: 3 };
     const list = providers.slice().sort((a, b) => order[a.status] - order[b.status]);
-    $("#pendingCount").textContent = providers.filter((p) => p.status === "pending").length;
+    const pendN = providers.filter((p) => p.status === "pending").length;
+    $("#pendingCount").textContent = pendN;
+    $("#pendingCount").classList.toggle("zero", !pendN);
     $("#providerEmpty").hidden = list.length > 0;
     $("#providerList").innerHTML = list
       .map((p) => {
@@ -206,7 +210,7 @@
         <div class="verify ${v.ok ? "ok" : "warn"}">
           ${
             v.ok
-              ? `✅ 공공데이터 확인 (${escapeHtml(c.source || "")}): ${escapeHtml(c.status)}${c.licensedAt ? " · 인허가 " + escapeHtml(c.licensedAt) : ""} · ${escapeHtml(c.address)}${c.phone ? " · " + escapeHtml(c.phone) : ""}${v.vehicle ? " · 차량: " + escapeHtml(v.vehicle) : ""}`
+              ? `공공데이터 확인 (${escapeHtml(c.source || "")}): ${escapeHtml(c.status)}${c.licensedAt ? " · 인허가 " + escapeHtml(c.licensedAt) : ""} · ${escapeHtml(c.address)}${c.phone ? " · " + escapeHtml(c.phone) : ""}${v.vehicle ? " · 차량: " + escapeHtml(v.vehicle) : ""}`
               : `⚠️ 공공데이터 확인 안 됨: ${escapeHtml(v.reason || "정보 없음")} — 허가증·차량등록증을 직접 확인한 뒤 승인하세요.`
           }
         </div>
