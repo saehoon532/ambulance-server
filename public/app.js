@@ -217,7 +217,9 @@
       f.surcharge ? [`할증 20% · ${f.surchargeReason}`, won(f.surcharge)] : null,
     ].filter(Boolean);
     countTo($("#stubFee"), f.total, f.kmKnown ? "원" : "원~");
-    $("#stubLabel").textContent = f.kmKnown ? `예상 요금 · ${f.km}km` : `예상 요금 · 10km 이내`;
+    const when = form.when.value === "예약" && form.reserveAt.value ? "예약일" : "지금 출동";
+    const why = f.surchargeReason ? ` · ${when} ${f.surchargeReason.replace("(공휴일)", "")} 할증 20%` : "";
+    $("#stubLabel").textContent = `예상 요금 · ${f.kmKnown ? `${f.km}km` : "10km 이내"}${why}`;
     $("#feeBox").innerHTML = `
       <div class="fee-total"><span>예상 요금${f.kmKnown ? "" : " (10km 이내 기준)"}</span><strong>${won(f.total)}${f.kmKnown ? "" : " ~"}</strong></div>
       <ul class="fee-lines">${rows.map(([k, v]) => `<li><span>${escapeHtml(k)}</span><span>${v}</span></li>`).join("")}</ul>
@@ -334,6 +336,7 @@
       else if (done) a.classList.remove("bad");
     });
     $("#progBar").style.width = `${(n / secs.length) * 100}%`;
+    $("#stubProg").innerHTML = n === secs.length ? `${icon("save")}8칸 모두 작성했어요. 접수할 수 있어요.` : `<b>${n}</b> / ${secs.length}칸 작성 · 남은 칸: ${secs.filter((f) => !f.classList.contains("done")).map((f) => escapeHtml(f.dataset.short)).join(", ")}`;
   }
   if ("IntersectionObserver" in window) {
     const io = new IntersectionObserver(
