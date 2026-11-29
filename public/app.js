@@ -82,7 +82,7 @@
     $("#geoStatus").textContent = "";
     $$(".invalid", form).forEach((el) => el.classList.remove("invalid"));
     $$(".invalid-group", form).forEach((el) => el.classList.remove("invalid-group"));
-    $$(".err", form).forEach((el) => el.remove());
+    $$(".err:not(.warn-line)", form).forEach((el) => el.remove());
     clearDraft();
     setTimeout(() => { syncBand(); updateProgress(); }, 0);
   });
@@ -95,7 +95,7 @@
   }
   function showErr(el, msg) {
     const host = el.closest(".field") || el.closest("label") || el;
-    if (host.querySelector(":scope > .err") || (host.nextElementSibling && host.nextElementSibling.classList.contains("err"))) return;
+    if (host.querySelector(":scope > .err:not(.warn-line)") || (host.nextElementSibling && host.nextElementSibling.classList.contains("err"))) return;
     const e = document.createElement("p");
     e.className = "err";
     e.innerHTML = `${icon("alert")}<span>${escapeHtml(msg)}</span>`;
@@ -105,12 +105,12 @@
   function clearErr(el) {
     const host = el.closest(".field") || el.closest("label");
     if (!host) return;
-    const e = host.classList.contains("field") ? host.querySelector(":scope > .err") : host.nextElementSibling;
+    const e = host.classList.contains("field") ? host.querySelector(":scope > .err:not(.warn-line)") : host.nextElementSibling;
     if (e && e.classList.contains("err")) e.remove();
   }
   function validate() {
     let firstBad = null;
-    $$(".err", form).forEach((el) => el.remove());
+    $$(".err:not(.warn-line)", form).forEach((el) => el.remove());
     const mark = (el, msg) => {
       el.classList.add("invalid");
       showErr(el, msg || `${labelOf(el) || "이"} 칸을 채워 주세요.`);
@@ -137,7 +137,7 @@
     if (firstBad) {
       firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
       if (firstBad.focus) firstBad.focus({ preventScroll: true });
-      const n = $$(".err", form).length;
+      const n = $$(".err:not(.warn-line)", form).length;
       toast(`빠진 칸이 ${n}곳 있어요. 빨간 안내를 확인해 주세요.`);
       return false;
     }
@@ -225,9 +225,12 @@
         f.kmKnown ? "" : " 거리를 입력하면 더 정확해집니다."
       }</p>`;
     // 장비·의식 상태를 보고 특수구급차 권유
-    const heavy = $$('input[name="equip"]:checked').some((c) => c.value === "인공호흡기") || form.conscious.value === "반응없음";
+    // 통증에만 반응(P)·반응 없음(U)이면 119 안내 + 특수구급차 권유
+    const low = /^[PU]/.test(form.conscious.value);
+    $("#consciousWarn").hidden = !low;
+    const heavy = $$('input[name="equip"]:checked').some((c) => c.value === "인공호흡기") || low;
     $("#ambSuggest").hidden = !(heavy && form.ambType.value !== "특수");
-    $("#ambSuggest").textContent = "인공호흡기 사용 또는 의식이 없는 환자는 특수구급차가 필요할 수 있습니다.";
+    $("#ambSuggest").textContent = "인공호흡기를 쓰거나 의식이 떨어진(P·U) 환자는 특수구급차가 필요할 수 있습니다.";
   }
   form.addEventListener("change", updateFee);
   form.addEventListener("input", (e) => {
@@ -327,7 +330,7 @@
       f.classList.toggle("done", done);
       const a = $(`[data-sec="${f.id}"]`);
       a.classList.toggle("done", done);
-      if (checkBad) a.classList.toggle("bad", !!$(".err", f));
+      if (checkBad) a.classList.toggle("bad", !!$(".err:not(.warn-line)", f));
       else if (done) a.classList.remove("bad");
     });
     $("#progBar").style.width = `${(n / secs.length) * 100}%`;
@@ -387,6 +390,10 @@
       if (el.type === "radio") el.checked = el.value === v;
       else if (el.type === "checkbox") el.checked = Array.isArray(v) ? v.includes(el.value) : false;
       else el.value = v;
+    });
+    // 예전 저장본의 값이 지금 선택지에 없으면 기본값으로 (예: 옛 의식 상태 '명료' → 'A(명료)')
+    ["conscious", "mobility"].forEach((n) => {
+      if (!form[n].value) { const first = form.querySelector(`input[name="${n}"][checked]`) || form.querySelector(`input[name="${n}"]`); if (first) first.checked = true; }
     });
     $("#reserveField").hidden = form.when.value !== "예약";
     $("#o2Field").hidden = !$$('input[name="equip"]').some((c) => c.value === "산소" && c.checked);

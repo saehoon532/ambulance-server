@@ -195,13 +195,14 @@
             <textarea id="ptCondition" name="ptCondition" rows="3" placeholder="예) 뇌경색 후 편마비, 퇴원 후 전원 / 낙상 후 고관절 통증" required></textarea>
           </div>
           <div class="field">
-            <label>의식 상태</label>
-            <div class="seg small wrap">
-              <label><input type="radio" name="conscious" value="명료" checked /><span>명료</span></label>
-              <label><input type="radio" name="conscious" value="기면(졸림)" /><span>기면(졸림)</span></label>
-              <label><input type="radio" name="conscious" value="혼미" /><span>혼미</span></label>
-              <label><input type="radio" name="conscious" value="반응없음" /><span>반응없음</span></label>
+            <label id="consciousLabel">의식 상태 <small class="hint" style="display:inline">· 119 구급대 의식 평가(AVPU) 기준</small></label>
+            <div class="seg avpu" role="radiogroup" aria-labelledby="consciousLabel">
+              <label><input type="radio" name="conscious" value="A(명료)" checked /><span><b>A</b>명료<small>눈을 뜨고 묻는 말에 대답해요</small></span></label>
+              <label><input type="radio" name="conscious" value="V(소리에 반응)" /><span><b>V</b>소리에 반응<small>불러야 눈을 뜨거나 대답해요</small></span></label>
+              <label><input type="radio" name="conscious" value="P(통증에 반응)" /><span><b>P</b>통증에만 반응<small>꼬집는 등 아프게 해야 움직여요</small></span></label>
+              <label><input type="radio" name="conscious" value="U(반응 없음)" /><span><b>U</b>반응 없음<small>불러도, 아프게 해도 반응이 없어요</small></span></label>
             </div>
+            <p class="err warn-line" id="consciousWarn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>통증에만 반응하거나 반응이 없으면 생명이 위급할 수 있어요. 기다리지 말고 지금 <a href="tel:119">119</a>에 신고하세요.</span></p>
           </div>
           <div class="field">
             <label>이동 방법</label>
