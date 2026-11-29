@@ -2,14 +2,14 @@
  * 접수하면 서버가 서울 이송단들에게 콜을 띄우고, 이 화면은 진행 상황 화면(track.html)으로 넘어갑니다. */
 (function () {
   "use strict";
-  const { $, $$, api, toast, escapeHtml, formatPhone, mapLink, storage } = window.U;
+  const { $, $$, api, toast, escapeHtml, formatPhone, mapLink, storage, icon } = window.U;
   const form = $("#requestForm");
 
   // 진행 중인 접수가 있으면 바로가기 표시
   const last = storage.get("ambulance:lastTrack");
   if (last) {
     const box = $("#lastTrack");
-    box.innerHTML = `진행 중인 요청이 있나요? <a href="${escapeHtml(last)}">내 이송 요청 진행 상황 보기 →</a>`;
+    box.innerHTML = `${icon("clock")}<span>진행 중인 요청이 있나요? <a href="${escapeHtml(last)}">내 이송 요청 진행 상황 보기</a></span>`;
     box.hidden = false;
   }
 
@@ -22,10 +22,21 @@
       $("#o2Field").hidden = !$$('input[name="equip"]').some((c) => c.value === "산소" && c.checked);
     }
     e.target.classList.remove("invalid");
+    const lab = e.target.closest("label.check");
+    if (lab) lab.classList.remove("invalid");
     const group = e.target.closest(".field");
     if (group) group.classList.remove("invalid-group");
+    clearErr(e.target);
+    syncBand();
+    updateProgress();
+    saveDraft();
   });
-  form.addEventListener("input", (e) => e.target.classList.remove("invalid"));
+  form.addEventListener("input", (e) => {
+    e.target.classList.remove("invalid");
+    clearErr(e.target);
+    updateProgress();
+    saveDraft();
+  });
 
   // 현재 위치 (GPS)
   $("#geoBtn").addEventListener("click", () => {
@@ -71,35 +82,63 @@
     $("#geoStatus").textContent = "";
     $$(".invalid", form).forEach((el) => el.classList.remove("invalid"));
     $$(".invalid-group", form).forEach((el) => el.classList.remove("invalid-group"));
+    $$(".err", form).forEach((el) => el.remove());
+    clearDraft();
+    setTimeout(() => { syncBand(); updateProgress(); }, 0);
   });
 
   // ---------- 검증 ----------
+  function labelOf(el) {
+    const field = el.closest(".field");
+    const lab = field && field.querySelector(":scope > label, :scope > .label");
+    return lab ? lab.textContent.replace("*", "").trim() : "";
+  }
+  function showErr(el, msg) {
+    const host = el.closest(".field") || el.closest("label") || el;
+    if (host.querySelector(":scope > .err") || (host.nextElementSibling && host.nextElementSibling.classList.contains("err"))) return;
+    const e = document.createElement("p");
+    e.className = "err";
+    e.innerHTML = `${icon("alert")}<span>${escapeHtml(msg)}</span>`;
+    if (host.classList.contains("field")) host.appendChild(e);
+    else host.after(e);
+  }
+  function clearErr(el) {
+    const host = el.closest(".field") || el.closest("label");
+    if (!host) return;
+    const e = host.classList.contains("field") ? host.querySelector(":scope > .err") : host.nextElementSibling;
+    if (e && e.classList.contains("err")) e.remove();
+  }
   function validate() {
     let firstBad = null;
-    const mark = (el) => {
+    $$(".err", form).forEach((el) => el.remove());
+    const mark = (el, msg) => {
       el.classList.add("invalid");
+      showErr(el, msg || `${labelOf(el) || "이"} 칸을 채워 주세요.`);
       if (!firstBad) firstBad = el;
     };
     $$("[required]", form).forEach((el) => {
       if (el.type === "radio") {
         if (!form[el.name].value) {
           el.closest(".field").classList.add("invalid-group");
+          showErr(el, `${labelOf(el)}을 골라 주세요.`);
           if (!firstBad) firstBad = el.closest(".field");
         }
       } else if (el.type === "checkbox") {
-        if (!el.checked) mark(el.closest("label"));
+        if (!el.checked) mark(el.closest("label"), "접수하려면 동의가 필요해요.");
       } else if (!el.value.trim()) {
         mark(el);
       }
     });
     const phoneDigits = form.reqPhone.value.replace(/\D/g, "");
-    if (phoneDigits && (phoneDigits.length < 9 || phoneDigits.length > 11)) mark(form.reqPhone);
-    if (form.when.value === "예약" && !form.reserveAt.value) mark(form.reserveAt);
+    if (phoneDigits && (phoneDigits.length < 9 || phoneDigits.length > 11)) mark(form.reqPhone, "전화번호 자릿수를 확인해 주세요. (예: 010-1234-5678)");
+    if (form.when.value === "예약" && !form.reserveAt.value) mark(form.reserveAt, "예약 일시를 골라 주세요.");
+    updateProgress(true);
 
     if (firstBad) {
       firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
       if (firstBad.focus) firstBad.focus({ preventScroll: true });
-      toast("필수 항목(*)을 확인해 주세요.");
+      const n = $$(".err", form).length;
+      toast(`빠진 칸이 ${n}곳 있어요. 빨간 안내를 확인해 주세요.`);
       return false;
     }
     return true;
@@ -160,6 +199,8 @@
       f.extraKm ? [`추가 ${f.extraKm}km × ${won(f.perKm)}`, won(f.extra)] : null,
       f.surcharge ? [`할증 20% · ${f.surchargeReason}`, won(f.surcharge)] : null,
     ].filter(Boolean);
+    $("#stubFee").textContent = `${won(f.total)}${f.kmKnown ? "" : "~"}`;
+    $("#stubLabel").textContent = f.kmKnown ? `예상 요금 · ${f.km}km` : `예상 요금 · 10km 이내`;
     $("#feeBox").innerHTML = `
       <div class="fee-total"><span>예상 요금${f.kmKnown ? "" : " (10km 이내 기준)"}</span><strong>${won(f.total)}${f.kmKnown ? "" : " ~"}</strong></div>
       <ul class="fee-lines">${rows.map(([k, v]) => `<li><span>${escapeHtml(k)}</span><span>${v}</span></li>`).join("")}</ul>
@@ -186,23 +227,143 @@
     if (from && to) e.currentTarget.href = `https://map.kakao.com/?sName=${encodeURIComponent(from)}&eName=${encodeURIComponent(to)}`;
   });
 
-  form.addEventListener("submit", async (e) => {
+  // ---------- 접수 전 확인 시트 ----------
+  const sheet = $("#confirmSheet");
+  form.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!validate()) return;
-    const submitBtn = $('button[type="submit"]', form);
-    submitBtn.disabled = true;
-    submitBtn.textContent = "접수 중…";
+    const d = collect();
+    const rows = [
+      ["긴급도", `${d.urgency}${d.when === "예약" ? ` · 예약 ${d.reserveAt.replace("T", " ")}` : " · 즉시 출동"}${d.roundTrip ? " · 왕복" : ""}`],
+      ["환자", `${d.ptName} (${d.ptSex}/${d.ptAge}세) · ${d.mobility}`],
+      ["출발", `${d.fromAddr}${d.fromDetail ? " " + d.fromDetail : ""}`],
+      ["도착", d.toAddr],
+      d.equip.length && ["장비", d.equip.join(", ")],
+      ["연락처", `${d.reqName} ${d.reqPhone}`],
+    ].filter(Boolean);
+    $("#confirmList").innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${escapeHtml(v)}</dd>`).join("");
+    $("#confirmFee").textContent = $("#stubFee").textContent;
+    $("#confirmFeeLabel").textContent = $("#stubLabel").textContent;
+    if (sheet.showModal) sheet.showModal();
+    else sheet.setAttribute("open", "");
+    $("#confirmGo").focus();
+  });
+  $("#confirmBack").addEventListener("click", () => sheet.close());
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
+  $("#confirmGo").addEventListener("click", async () => {
+    const go = $("#confirmGo");
+    go.disabled = true;
+    go.textContent = "접수 중…";
     try {
       const saved = await api("/api/requests", { method: "POST", body: collect() });
       const url = `track.html?id=${encodeURIComponent(saved.id)}&t=${encodeURIComponent(saved.trackToken)}`;
       storage.set("ambulance:lastTrack", url);
-      location.href = url;
+      clearDraft();
+      sheet.classList.add("tear");
+      setTimeout(() => (location.href = url), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 450);
     } catch (err) {
       toast(`접수 실패: ${err.message} — 119 또는 이송업체에 전화해 주세요.`);
-      submitBtn.disabled = false;
-      submitBtn.textContent = "이송 요청 접수";
+      go.disabled = false;
+      go.textContent = "이송 요청 접수";
     }
   });
+
+  // ---------- 긴급도 띠 색 ----------
+  function syncBand() {
+    document.body.dataset.urgency = form.urgency.value === "긴급" ? "긴급" : form.when.value === "예약" ? "예약" : "일반";
+  }
+
+  // ---------- 단계줄 (어디까지 썼는지) ----------
+  const secs = $$("fieldset[id^='s']", form);
+  $("#progList").innerHTML = secs
+    .map((f, i) => `<li><a href="#${f.id}" data-sec="${f.id}"><b>${i + 1}</b>${escapeHtml(f.dataset.short)}</a></li>`)
+    .join("");
+  function secDone(f) {
+    return $$("[required]", f).every((el) => {
+      if (el.type === "radio") return !!form[el.name].value;
+      if (el.type === "checkbox") return el.checked;
+      return !!el.value.trim();
+    }) && !(f.id === "s1" && form.when.value === "예약" && !form.reserveAt.value);
+  }
+  function updateProgress(checkBad) {
+    let n = 0;
+    secs.forEach((f) => {
+      const done = secDone(f);
+      if (done) n++;
+      f.classList.toggle("done", done);
+      const a = $(`[data-sec="${f.id}"]`);
+      a.classList.toggle("done", done);
+      if (checkBad) a.classList.toggle("bad", !!$(".err", f));
+      else if (done) a.classList.remove("bad");
+    });
+    $("#progBar").style.width = `${(n / secs.length) * 100}%`;
+  }
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          $$("#progList a").forEach((a) => a.classList.toggle("now", a.dataset.sec === en.target.id));
+          // 단계줄만 가로로 옮긴다 (scrollIntoView는 페이지까지 움직여 스크롤이 끊김)
+          const cur = $(`#progList a[data-sec="${en.target.id}"]`);
+          const ol = $("#progList");
+          if (cur && ol.scrollWidth > ol.clientWidth) {
+            const li = cur.parentElement;
+            ol.scrollTo({ left: li.offsetLeft - (ol.clientWidth - li.offsetWidth) / 2, behavior: "smooth" });
+          }
+        });
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    secs.forEach((f) => io.observe(f));
+  }
+
+  // ---------- 자동 저장 (이 기기에만, 12시간) ----------
+  const DRAFT_KEY = "ambulance:draft";
+  let saveT = null;
+  function saveDraft() {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      const data = {};
+      $$("input, select, textarea", form).forEach((el) => {
+        if (!el.name || el.name === "consent" || el.type === "hidden") return;
+        if (el.type === "radio") { if (el.checked) data[el.name] = el.value; }
+        else if (el.type === "checkbox") { (data[el.name] = data[el.name] || []); if (el.checked) data[el.name].push(el.value); }
+        else data[el.name] = el.value;
+      });
+      storage.set(DRAFT_KEY, JSON.stringify({ at: Date.now(), data }));
+      const note = $("#savedNote");
+      note.innerHTML = `${icon("save")}<span>작성 중인 내용을 이 기기에만 임시 저장했어요. 접수하면 지워져요.</span>`;
+      note.hidden = false;
+    }, 500);
+  }
+  function clearDraft() {
+    clearTimeout(saveT);
+    storage.set(DRAFT_KEY, null);
+    $("#savedNote").hidden = true;
+  }
+  function loadDraft() {
+    let d = null;
+    try { d = JSON.parse(storage.get(DRAFT_KEY) || "null"); } catch {}
+    if (!d || Date.now() - d.at > 12 * 3600 * 1000) return storage.set(DRAFT_KEY, null);
+    const data = d.data || {};
+    $$("input, select, textarea", form).forEach((el) => {
+      if (!(el.name in data)) return;
+      const v = data[el.name];
+      if (el.type === "radio") el.checked = el.value === v;
+      else if (el.type === "checkbox") el.checked = Array.isArray(v) ? v.includes(el.value) : false;
+      else el.value = v;
+    });
+    $("#reserveField").hidden = form.when.value !== "예약";
+    $("#o2Field").hidden = !$$('input[name="equip"]').some((c) => c.value === "산소" && c.checked);
+    const note = $("#savedNote");
+    note.innerHTML = `${icon("save")}<span>지난번에 쓰던 내용을 불러왔어요. 처음부터 쓰려면 아래 초기화를 누르세요.</span>`;
+    note.hidden = false;
+  }
+  loadDraft();
+  syncBand();
+  updateFee();
+  updateProgress();
 
   // ---------- 응급실 실시간 남은 병상 (우리 서버 → 국립중앙의료원) ----------
   const SIDO = [

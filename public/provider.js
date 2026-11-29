@@ -3,7 +3,10 @@
  * "수락"을 가장 먼저 누른 이송단 1곳만 배정됩니다. */
 (function () {
   "use strict";
-  const { $, $$, api, toast, escapeHtml, formatPhone, formatDateTime, ago, tel, mapLink, summarize, storage } = window.U;
+  const { $, $$, api, toast, escapeHtml, formatPhone, formatDateTime, ago, tel, mapLink, summarize, storage, icon } = window.U;
+  const fresh = new Set(); // 새로 들어와 아직 확인하지 않은 콜 (확인할 때까지 강조 유지)
+  const urgCls = (c) => (c.urgency === "긴급" ? "urgent" : c.when === "예약" ? "reserve" : "normal");
+  const mins = (iso) => Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
   const TOKEN_KEY = "ambulance:providerToken";
   let token = storage.get(TOKEN_KEY) || "";
   let ver = null;
@@ -68,7 +71,7 @@
         const c = rows[btn.dataset.i];
         $("#bizName").value = c.name;
         $("#mngNo").value = c.mngNo;
-        $("#bizPicked").textContent = `✅ 등록 업체 선택됨 (${c.source})${c.licensedAt ? " · 인허가 " + c.licensedAt : ""} · ${c.address}${
+        $("#bizPicked").textContent = `등록 업체 선택됨 (${c.source})${c.licensedAt ? " · 인허가 " + c.licensedAt : ""} · ${c.address}${
           c.mngNo.startsWith("seoul:") ? " — 차량번호를 입력하면 이 업체 등록 차량인지도 확인합니다." : ""
         }`;
         $$(".biz-item", list).forEach((x) => x.classList.toggle("picked", x === btn));
@@ -133,7 +136,8 @@
         await Notification.requestPermission();
       } catch {}
     }
-    $("#alertBtn").textContent = "🔔 알림 켜짐";
+    $("#alertBtn").innerHTML = `${icon("bell")}알림 켜짐`;
+    $("#alertBtn").className = "btn ghost sm";
     $("#alertBtn").disabled = true;
   });
   function beep() {
@@ -155,7 +159,7 @@
     beep();
     if (navigator.vibrate) navigator.vibrate([300, 150, 300]);
     const c = calls[0];
-    const text = `${c.urgency === "긴급" ? "🚨긴급 " : ""}${c.fromArea} → ${c.toArea}`;
+    const text = `${c.urgency === "긴급" ? "[긴급] " : ""}${c.fromArea} → ${c.toArea}`;
     toast(`새 콜: ${text}`);
     if ("Notification" in window && Notification.permission === "granted") {
       try {
@@ -176,8 +180,9 @@
       $("#meLine").textContent = `${res.me.bizName} · ${res.me.contactName}`;
       const ids = res.open.map((c) => c.id);
       if (knownOpen) {
-        const fresh = res.open.filter((c) => !knownOpen.has(c.id));
-        if (fresh.length) alertNewCalls(fresh);
+        const added = res.open.filter((c) => !knownOpen.has(c.id));
+        added.forEach((c) => fresh.add(c.id));
+        if (added.length) alertNewCalls(added);
       }
       knownOpen = new Set(ids);
       render();
@@ -204,7 +209,7 @@
 
   function tagsOf(c) {
     return [
-      c.stale && `⏰ ${c.waitingMin}분째 대기`,
+      c.stale && `${c.waitingMin}분째 대기`,
       c.when === "예약" ? `예약 ${String(c.reserveAt).replace("T", " ")}` : "즉시",
       c.mobility,
       c.conscious && `의식 ${c.conscious}`,
@@ -218,20 +223,22 @@
   function render() {
     const { open, mine } = board;
     $("#openCount").textContent = open.length;
+    $("#openCount").classList.toggle("zero", !open.length);
     $("#openEmpty").hidden = open.length > 0;
     $("#openList").innerHTML = open
       .map(
         (c) => `
-      <article class="req ${c.urgency === "긴급" ? "urgent" : ""}">
+      <article class="req ${urgCls(c)}${fresh.has(c.id) ? " fresh" : ""}${c.stale ? " stale" : ""}" data-open="${escapeHtml(c.id)}">
         <div class="req-head">
           <div>
-            <strong>${c.urgency === "긴급" ? "🚨 긴급" : "일반"} · ${escapeHtml(c.ptSex)}/${escapeHtml(c.ptAge)}세${c.ptWeight ? "/" + escapeHtml(c.ptWeight) + "kg" : ""}</strong>
-            <span class="req-meta">${ago(c.createdAt)} · ${escapeHtml(c.fromType)}</span>
+            <strong>${c.urgency === "긴급" ? "긴급" : c.when === "예약" ? "예약" : "일반"} · ${escapeHtml(c.ptSex)}/${escapeHtml(c.ptAge)}세${c.ptWeight ? "/" + escapeHtml(c.ptWeight) + "kg" : ""}</strong>
+            <span class="req-meta">${ago(c.createdAt)} 접수 · ${escapeHtml(c.fromType)}</span>
           </div>
+          <div class="wait"><b>${mins(c.createdAt)}</b><span>분 대기</span></div>
         </div>
         <div class="req-route">${escapeHtml(c.fromArea)} <span class="arrow">→</span> ${escapeHtml(c.toArea)}</div>
-        ${c.fee ? `<div class="fee-chip">💳 ${escapeHtml(window.U.feeLine(c))}</div>` : ""}
-        <div class="req-tags">${tagsOf(c).map((t) => `<span class="tag${t.startsWith("⏰") ? " red" : ""}">${escapeHtml(t)}</span>`).join("")}</div>
+        ${c.fee ? `<div class="fee-chip">${icon("card")}${escapeHtml(window.U.feeLine(c))}</div>` : ""}
+        <div class="req-tags">${tagsOf(c).map((t) => `<span class="tag${/분째 대기$/.test(t) ? " red" : ""}">${escapeHtml(t)}</span>`).join("")}</div>
         <button class="btn primary accept-btn" data-accept="${escapeHtml(c.id)}" type="button">수락하기</button>
       </article>`
       )
@@ -244,7 +251,7 @@
     $("#mineList").innerHTML = list
       .map(
         (r) => `
-      <article class="req mine ${r.urgency === "긴급" ? "urgent" : ""}" data-id="${escapeHtml(r.id)}">
+      <article class="req mine" data-id="${escapeHtml(r.id)}">
         <div class="req-head">
           <div>
             <strong>${escapeHtml(r.ptName)}</strong>
@@ -259,7 +266,7 @@
           r.status === "완료" || r.status === "취소"
             ? ""
             : `<div class="req-actions">
-          <a class="btn ghost sm" href="${tel(r.reqPhone)}">보호자 전화 ${escapeHtml(formatPhone(r.reqPhone))}</a>
+          <a class="btn ghost sm" href="${tel(r.reqPhone)}">${icon("phone")}보호자 ${escapeHtml(formatPhone(r.reqPhone))}</a>
           ${r.fromGeo ? `<a class="btn ghost sm" href="${mapLink(r.fromGeo)}" target="_blank" rel="noopener">출발지 지도</a>` : ""}
           ${r.status === "배차완료" ? `<button class="btn primary sm" data-status="이송중" type="button">환자 탑승 · 이송 시작</button>` : ""}
           ${r.status === "이송중" ? `<button class="btn primary sm" data-status="완료" type="button">이송 완료</button>` : ""}
@@ -272,6 +279,8 @@
   }
 
   $("#openList").addEventListener("click", async (e) => {
+    const card = e.target.closest("[data-open]");
+    if (card && fresh.delete(card.dataset.open)) card.classList.remove("fresh");
     const id = e.target.dataset.accept;
     if (!id) return;
     e.target.disabled = true;
