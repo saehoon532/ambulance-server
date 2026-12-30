@@ -7,7 +7,6 @@
   <script>try{var t=localStorage.getItem("ambulance:theme");if(!t)t=document.documentElement.dataset.defaultTheme||(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");document.documentElement.dataset.theme=t}catch(e){}</script>
   <meta name="theme-color" content="#17324d" />
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="request.css" />
 </head>
 <body>
   <header class="topbar">
@@ -25,285 +24,29 @@
   </header>
 
   <div class="alert-119">
-    <p><strong>심정지, 호흡곤란, 의식 없음</strong>처럼 생명이 위급하면 여기서 기다리지 말고 바로 119에 신고하세요.</p>
-    <a class="btn-119" href="tel:119">119 전화하기</a>
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+    <span>생명이 위급한 응급상황(심정지·호흡곤란·의식없음)은 즉시 <a href="tel:119"><strong>119</strong></a>에 신고하세요.</span>
   </div>
+
+  <nav class="progress" aria-label="작성 단계">
+    <div class="progress-bar"><i id="progBar"></i></div>
+    <ol id="progList"></ol>
+  </nav>
 
   <main class="roomy">
     <p id="lastTrack" class="last-track" hidden></p>
 
-    <!-- 이송 요청: 8칸을 하나씩 펼쳐 쓴다 (여닫기는 app.js) -->
-    <section id="tab-request">
-      <form id="requestForm" novalidate>
-        <div class="form-cols">
-        <p class="guide">한 칸씩 차례로 쓰면 됩니다. <strong>선택</strong>이라고 적힌 곳은 비워 두어도 돼요.</p>
-        <p class="saved-note" id="savedNote" hidden></p>
+    <section class="intro" aria-labelledby="introTitle">
+      <h2 id="introTitle">지금 어떤 상황인가요?</h2>
+      <p>고르면 접수서의 긴급도·출동 시간이 미리 채워져요. 나머지 칸만 쓰면 됩니다.</p>
+      <div class="scenes">
+        <button type="button" class="scene s-red" data-scene="urgent" aria-pressed="false"><b>지금 바로 가야 해요</b><span>갑자기 아프거나 다쳐서 병원 응급실로</span><span class="go"><em>긴급 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <button type="button" class="scene" data-scene="transfer" aria-pressed="false"><b>입원·퇴원·전원이에요</b><span>집에서 병원으로, 병원에서 집·다른 병원·요양원으로</span><span class="go"><em>일반 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+        <button type="button" class="scene s-green" data-scene="reserve" aria-pressed="false"><b>날짜가 정해진 진료예요</b><span>외래·검사·투석 등 미리 예약</span><span class="go"><em>예약 접수</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></button>
+      </div>
+    </section>
 
-        <fieldset class="card sec" id="s1" data-short="긴급도" aria-labelledby="t1">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b1"><span class="step">1</span><span class="sec-t"><b id="t1">긴급도 · 출동 시간</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b1">
-            <!-- 상황을 고르면 app.js가 아래 숨은 긴급도와 출동 시간을 채웁니다 (서버에는 urgency·when만 보냄) -->
-            <div hidden>
-              <input type="radio" name="urgency" value="긴급" aria-label="긴급" /><input type="radio" name="urgency" value="일반" aria-label="일반" checked />
-            </div>
-            <div class="field">
-              <span class="label" id="sceneLabel">지금 어떤 상황인가요?</span>
-              <div class="ops" role="radiogroup" aria-labelledby="sceneLabel">
-                <label class="op row"><input type="radio" name="scene" value="urgent" /><span><b>지금 바로 가야 해요</b><small>긴급 접수 · 갑자기 아프거나 다쳐서 병원 응급실로</small></span></label>
-                <label class="op row"><input type="radio" name="scene" value="transfer" checked /><span><b>입원·퇴원·전원이에요</b><small>일반 접수 · 집에서 병원으로, 병원에서 집·다른 병원·요양원으로</small></span></label>
-                <label class="op row"><input type="radio" name="scene" value="reserve" /><span><b>날짜가 정해진 진료예요</b><small>예약 접수 · 외래·검사·투석 등 미리 예약</small></span></label>
-              </div>
-            </div>
-            <div class="field">
-              <span class="label" id="whenLabel">언제 출발하나요?</span>
-              <div class="ops" role="radiogroup" aria-labelledby="whenLabel">
-                <label class="op"><input type="radio" name="when" value="즉시" checked /><span>즉시 출동</span></label>
-                <label class="op"><input type="radio" name="when" value="예약" /><span>예약</span></label>
-              </div>
-            </div>
-            <div class="field" id="reserveField" hidden>
-              <label for="reserveAt">예약 일시</label>
-              <input type="datetime-local" id="reserveAt" name="reserveAt" />
-            </div>
-            <label class="check"><input type="checkbox" name="roundTrip" /> 왕복 이송 (진료 후 귀가 포함)</label>
-            <button type="button" class="btn primary next" data-next="s2">다음: 요청자 정보</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="card sec" id="s2" data-short="요청자" aria-labelledby="t2">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b2"><span class="step">2</span><span class="sec-t"><b id="t2">요청자 정보</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b2">
-            <div class="two">
-            <div class="field">
-              <label for="reqName">요청자 이름</label>
-              <input id="reqName" name="reqName" required autocomplete="name" />
-            </div>
-            <div class="field">
-              <label for="reqPhone">연락처</label>
-              <input id="reqPhone" name="reqPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-0000-0000" required />
-            </div>
-            </div>
-            <div class="field">
-              <span class="label" id="relLabel">환자와의 관계</span>
-              <div class="ops" role="radiogroup" aria-labelledby="relLabel">
-                <label class="op"><input type="radio" name="reqRelation" value="보호자(가족)" checked /><span>보호자(가족)</span></label>
-                <label class="op"><input type="radio" name="reqRelation" value="본인" /><span>본인</span></label>
-                <label class="op"><input type="radio" name="reqRelation" value="병원 직원" /><span>병원 직원</span></label>
-                <label class="op"><input type="radio" name="reqRelation" value="요양원·요양병원 직원" /><span>요양원·요양병원 직원</span></label>
-                <label class="op"><input type="radio" name="reqRelation" value="기타" /><span>기타</span></label>
-              </div>
-            </div>
-            <button type="button" class="btn primary next" data-next="s3">다음: 환자 인적사항</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="card sec" id="s3" data-short="환자" aria-labelledby="t3">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b3"><span class="step">3</span><span class="sec-t"><b id="t3">환자 인적사항</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b3">
-            <div class="two">
-            <div class="field">
-              <label for="ptName">환자 이름</label>
-              <input id="ptName" name="ptName" required />
-            </div>
-            <div class="field">
-              <label for="ptAge">나이</label>
-              <input id="ptAge" name="ptAge" type="number" inputmode="numeric" min="0" max="130" required />
-            </div>
-            <div class="field">
-              <span class="label" id="sexLabel">성별</span>
-              <div class="ops half" role="radiogroup" aria-labelledby="sexLabel">
-                <label class="op"><input type="radio" name="ptSex" value="남" required /><span>남</span></label>
-                <label class="op"><input type="radio" name="ptSex" value="여" /><span>여</span></label>
-              </div>
-            </div>
-            <div class="field">
-              <label for="ptWeight">체중 (대략, kg) <i class="opt">선택</i></label>
-              <input id="ptWeight" name="ptWeight" type="number" inputmode="numeric" min="0" />
-              <small class="hint">들것을 들 인원을 정하는 데 씁니다.</small>
-            </div>
-            </div>
-            <label class="check"><input type="checkbox" name="guardianRide" /> 보호자 동승</label>
-            <button type="button" class="btn primary next" data-next="s4">다음: 출발지</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="card sec" id="s4" data-short="출발지" aria-labelledby="t4">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b4"><span class="step">4</span><span class="sec-t"><b id="t4">출발지 (환자 현재 위치)</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b4">
-            <div class="field">
-              <span class="label" id="fromTypeLabel">장소 구분</span>
-              <div class="ops" role="radiogroup" aria-labelledby="fromTypeLabel">
-                <label class="op"><input type="radio" name="fromType" value="자택" checked /><span>자택</span></label>
-                <label class="op"><input type="radio" name="fromType" value="병원" /><span>병원</span></label>
-                <label class="op"><input type="radio" name="fromType" value="요양병원·요양원" /><span>요양병원·요양원</span></label>
-                <label class="op"><input type="radio" name="fromType" value="기타" /><span>기타</span></label>
-              </div>
-            </div>
-            <div class="field">
-              <label for="fromAddr">주소 또는 병원명</label>
-              <div class="inline">
-                <input id="fromAddr" name="fromAddr" placeholder="예) 서울 양천구 목동동로 233" required />
-                <button type="button" id="geoBtn" class="btn ghost">현재 위치</button>
-              </div>
-              <input type="hidden" id="fromGeo" name="fromGeo" />
-              <small id="geoStatus" class="hint" role="status"></small>
-            </div>
-            <div class="field">
-              <label for="fromDetail">상세 위치 <i class="opt">선택</i></label>
-              <input id="fromDetail" name="fromDetail" placeholder="예) 본관 7층 712호" />
-            </div>
-            <div class="field">
-              <span class="label" id="elevLabel">엘리베이터</span>
-              <div class="ops" role="radiogroup" aria-labelledby="elevLabel">
-                <label class="op"><input type="radio" name="elevator" value="있음" checked /><span>있음</span></label>
-                <label class="op"><input type="radio" name="elevator" value="없음(계단)" /><span>없음(계단)</span></label>
-                <label class="op"><input type="radio" name="elevator" value="모름" /><span>모름</span></label>
-              </div>
-            </div>
-            <button type="button" class="btn primary next" data-next="s5">다음: 환자 상태</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="card sec" id="s5" data-short="환자 상태" aria-labelledby="t5">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b5"><span class="step">5</span><span class="sec-t"><b id="t5">환자 상태</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b5">
-            <div class="field">
-              <label for="ptCondition">진단명 또는 주요 증상</label>
-              <textarea id="ptCondition" name="ptCondition" rows="3" placeholder="예) 낙상 후 고관절 통증" required></textarea>
-            </div>
-            <div class="field">
-              <span class="label" id="consciousLabel">의식 상태 <i class="opt">119 구급대 의식 평가(AVPU) 기준</i></span>
-              <div class="ops" role="radiogroup" aria-labelledby="consciousLabel">
-                <label class="op row"><input type="radio" name="conscious" value="A(명료)" checked /><span class="av"><b class="k">A</b><span><b>명료</b><small>눈을 뜨고 묻는 말에 대답해요</small></span></span></label>
-                <label class="op row"><input type="radio" name="conscious" value="V(소리에 반응)" /><span class="av"><b class="k">V</b><span><b>소리에 반응</b><small>불러야 눈을 뜨거나 대답해요</small></span></span></label>
-                <label class="op row"><input type="radio" name="conscious" value="P(통증에 반응)" /><span class="av"><b class="k">P</b><span><b>통증에만 반응</b><small>꼬집는 등 아프게 해야 움직여요</small></span></span></label>
-                <label class="op row"><input type="radio" name="conscious" value="U(반응 없음)" /><span class="av"><b class="k">U</b><span><b>반응 없음</b><small>불러도, 아프게 해도 반응이 없어요</small></span></span></label>
-              </div>
-              <p class="err warn-line" id="consciousWarn" role="alert" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>통증에만 반응하거나 반응이 없으면 생명이 위급할 수 있어요. 기다리지 말고 지금 <a href="tel:119">119</a>에 신고하세요.</span></p>
-            </div>
-            <div class="field">
-              <span class="label" id="moveLabel">이동 방법</span>
-              <div class="ops" role="radiogroup" aria-labelledby="moveLabel">
-                <label class="op"><input type="radio" name="mobility" value="거동 가능" /><span>거동 가능</span></label>
-                <label class="op"><input type="radio" name="mobility" value="휠체어" /><span>휠체어</span></label>
-                <label class="op"><input type="radio" name="mobility" value="들것(누워서)" checked /><span>들것(누워서)</span></label>
-              </div>
-            </div>
-            <div class="field">
-              <span class="label" id="equipLabel">필요한 장비와 처치 <i class="opt">모두 고르세요 · 선택</i></span>
-              <div class="ops" role="group" aria-labelledby="equipLabel">
-                <label class="op"><input type="checkbox" name="equip" value="산소" /><span>산소</span></label>
-                <label class="op"><input type="checkbox" name="equip" value="석션" /><span>석션</span></label>
-                <label class="op"><input type="checkbox" name="equip" value="수액 유지" /><span>수액 유지</span></label>
-                <label class="op"><input type="checkbox" name="equip" value="기관절개관" /><span>기관절개관</span></label>
-                <label class="op"><input type="checkbox" name="equip" value="인공호흡기" /><span>인공호흡기</span></label>
-                <label class="op"><input type="checkbox" name="equip" value="L-tube/콧줄" /><span>L-tube/콧줄</span></label>
-                <label class="op"><input type="checkbox" name="equip" value="소변줄" /><span>소변줄</span></label>
-                <label class="op"><input type="checkbox" name="equip" value="격리 필요(감염)" /><span>격리 필요(감염)</span></label>
-              </div>
-            </div>
-            <div class="field" id="o2Field" hidden>
-              <label for="o2Flow">산소 유량 (L/min) <i class="opt">선택</i></label>
-              <input id="o2Flow" name="o2Flow" type="number" inputmode="decimal" min="0" step="0.5" />
-            </div>
-            <details class="vitals">
-              <summary>활력징후 입력 (알고 있으면)</summary>
-            <div class="two">
-            <div class="field">
-              <label for="bp">혈압</label>
-              <input id="bp" name="bp" placeholder="120/80" />
-            </div>
-            <div class="field">
-              <label for="hr">맥박</label>
-              <input id="hr" name="hr" type="number" inputmode="numeric" />
-            </div>
-            <div class="field">
-              <label for="spo2">산소포화도 SpO₂ (%)</label>
-              <input id="spo2" name="spo2" type="number" inputmode="numeric" />
-            </div>
-            <div class="field">
-              <label for="bt">체온 (℃)</label>
-              <input id="bt" name="bt" type="number" inputmode="decimal" step="0.1" />
-            </div>
-            </div>
-            </details>
-            <button type="button" class="btn primary next" data-next="s6">다음: 도착지</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="card sec" id="s6" data-short="도착지" aria-labelledby="t6">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b6"><span class="step">6</span><span class="sec-t"><b id="t6">도착지</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b6">
-            <div class="field">
-              <label for="toAddr">도착 병원명 또는 주소</label>
-              <input id="toAddr" name="toAddr" placeholder="예) OO대학교병원 응급실" required />
-            </div>
-            <details class="er-box">
-              <summary>응급실 실시간 남은 병상 보기 (국립중앙의료원)</summary>
-              <div class="er-search">
-                <select id="erSido" aria-label="시·도"></select>
-                <input id="erSigungu" placeholder="구·시·군 (예: 양천구)" aria-label="구·시·군" />
-                <button type="button" id="erBtn" class="btn ghost">조회</button>
-              </div>
-              <small id="erStatus" class="hint" role="status"></small>
-              <ul id="erList" class="er-list"></ul>
-            </details>
-            <div class="two">
-            <div class="field">
-              <label for="toDept">진료과 · 병동 <i class="opt">선택</i></label>
-              <input id="toDept" name="toDept" placeholder="예) 신경과 외래" />
-            </div>
-            <div class="field">
-              <label for="toTime">병원 예약 시간 <i class="opt">선택</i></label>
-              <input id="toTime" name="toTime" type="time" />
-            </div>
-            </div>
-            <button type="button" class="btn primary next" data-next="s7">다음: 구급차 종류와 요금</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="card sec" id="s7" data-short="요금" aria-labelledby="t7">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b7"><span class="step">7</span><span class="sec-t"><b id="t7">구급차 종류 · 예상 요금</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b7">
-            <div class="field">
-              <span class="label" id="ambLabel">구급차 종류</span>
-              <div class="ops" role="radiogroup" aria-labelledby="ambLabel">
-                <label class="op amb"><input type="radio" name="ambType" value="일반" checked /><span><b>일반구급차</b><small>특수 장비가 필요 없는 이송 (퇴원·전원·외래 등). 장비·인력은 이송단과 통화로 확인</small><strong>40,000원</strong><small>10km 이내 · 이후 1km마다 1,500원</small></span></label>
-                <label class="op amb"><input type="radio" name="ambType" value="특수" /><span><b>특수구급차</b><small>중환자 이송. 인공호흡기 등 장비, 응급구조사 동승</small><strong>95,500원</strong><small>10km 이내 · 이후 1km마다 2,300원</small></span></label>
-              </div>
-              <small class="hint">잘 모르면 일반으로 두고 이송단과 통화로 정하셔도 됩니다.</small>
-              <small id="ambSuggest" class="hint suggest" hidden></small>
-            </div>
-            <div class="field">
-              <label for="distanceKm">예상 이송거리 (km) <i class="opt">선택</i></label>
-              <input id="distanceKm" name="distanceKm" type="number" inputmode="decimal" min="0" max="500" step="0.1" placeholder="모르면 비워 두세요" />
-              <div class="range">
-                <input type="range" id="distanceRange" min="0" max="60" step="1" value="0" aria-label="예상 이송거리 조절 (km)" />
-                <div class="range-scale" aria-hidden="true"><span>0km</span><span>60km</span></div>
-              </div>
-              <a id="distanceLink" class="map-link" href="https://map.kakao.com" target="_blank" rel="noopener">카카오맵에서 거리 확인</a>
-            </div>
-            <div id="feeBox" class="fee-box" aria-live="polite"></div>
-            <button type="button" class="btn primary next" data-next="s8">다음: 기타 전달사항</button>
-          </div>
-        </fieldset>
-
-        <fieldset class="card sec" id="s8" data-short="전달사항" aria-labelledby="t8">
-          <h2 class="sec-h"><button type="button" class="sec-btn" aria-expanded="true" aria-controls="b8"><span class="step">8</span><span class="sec-t"><b id="t8">기타 전달사항</b><small class="sec-sum"></small></span><span class="sec-st"></span></button></h2>
-          <div class="sec-b" id="b8">
-            <div class="field">
-              <label for="memo">이송단에 전할 말 <i class="opt">선택</i></label>
-              <textarea id="memo" name="memo" rows="3" placeholder="예) 주차 위치, 공동현관 비밀번호, 챙겨야 할 서류(소견서·영상CD)"></textarea>
-            </div>
-            <label class="check consent">
-              <input type="checkbox" name="consent" required />
-              <span>이송을 위해 위 개인정보·건강정보를 수집·이용하는 데 동의합니다. <b>(필수)</b></span>
-            </label>
-            <button type="submit" class="btn primary next">접수하기</button>
-          </div>
-        </fieldset>
-
-        <details class="card fee-guide" id="feeGuide">
+    <details class="card fee-guide" id="feeGuide">
       <summary><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>구급차 이용 요금 안내 (법정요금)</summary>
       <div class="fee-cards">
         <div class="fee-card"><span>일반구급차 · 10km 이내</span><strong>40,000원</strong><small>초과 1km당 1,500원</small></div>
@@ -336,25 +79,259 @@
         <li><strong>119구급차는 거리와 관계없이 무료</strong>입니다. 생명이 위급한 상황은 119를 이용하세요.</li>
         <li>이 사이트의 이송단은 「의료기관·이송업체 등」 요금이 적용됩니다.</li>
       </ul>
+      <p class="hint src">출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정, 2026. 8. 14. 시행)</p>
     </details>
-        <button type="button" class="btn text reset-m" data-reset>처음부터 다시 쓰기</button>
-        <p class="fee-src">요금 출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정, 2026. 8. 14. 시행)</p>
+    <!-- 이송 요청 -->
+    <section id="tab-request">
+      <form id="requestForm" novalidate>
+
+        <div class="form-cols">
+        <fieldset class="card" id="s1" data-short="긴급도">
+          <legend><span class="step">1</span>긴급도 · 출동 시간</legend>
+          <div class="seg urg" role="radiogroup" aria-label="긴급도">
+            <label class="u-red"><input type="radio" name="urgency" value="긴급" /><span>긴급<small>지금 바로 필요해요</small></span></label>
+            <label class="u-amber"><input type="radio" name="urgency" value="일반" checked /><span>일반 이송<small>퇴원·전원·외래 진료</small></span></label>
+          </div>
+          <div class="seg" role="radiogroup">
+            <label><input type="radio" name="when" value="즉시" checked /><span>즉시 출동</span></label>
+            <label><input type="radio" name="when" value="예약" /><span>예약</span></label>
+          </div>
+          <div class="field" id="reserveField" hidden>
+            <label for="reserveAt">예약 일시 <em>*</em></label>
+            <input type="datetime-local" id="reserveAt" name="reserveAt" />
+          </div>
+          <label class="check"><input type="checkbox" name="roundTrip" /> 왕복 이송 (진료 후 귀가 포함)</label>
+        </fieldset>
+
+        <fieldset class="card" id="s2" data-short="요청자">
+          <legend><span class="step">2</span>요청자 정보</legend>
+          <div class="grid">
+            <div class="field">
+              <label for="reqName">요청자 이름 <em>*</em></label>
+              <input id="reqName" name="reqName" required autocomplete="name" />
+            </div>
+            <div class="field">
+              <label for="reqPhone">연락처 <em>*</em></label>
+              <input id="reqPhone" name="reqPhone" type="tel" inputmode="tel" placeholder="010-0000-0000" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="reqRelation">환자와의 관계</label>
+            <select id="reqRelation" name="reqRelation">
+              <option>보호자(가족)</option>
+              <option>본인</option>
+              <option>병원 직원</option>
+              <option>요양원·요양병원 직원</option>
+              <option>기타</option>
+            </select>
+          </div>
+        </fieldset>
+
+        <fieldset class="card" id="s3" data-short="환자">
+          <legend><span class="step">3</span>환자 인적사항</legend>
+          <div class="grid">
+            <div class="field">
+              <label for="ptName">환자 이름 <em>*</em></label>
+              <input id="ptName" name="ptName" required />
+            </div>
+            <div class="field">
+              <label for="ptAge">나이 <em>*</em></label>
+              <input id="ptAge" name="ptAge" type="number" inputmode="numeric" min="0" max="130" required />
+            </div>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label>성별 <em>*</em></label>
+              <div class="seg small">
+                <label><input type="radio" name="ptSex" value="남" required /><span>남</span></label>
+                <label><input type="radio" name="ptSex" value="여" /><span>여</span></label>
+              </div>
+            </div>
+            <div class="field">
+              <label for="ptWeight">체중(대략, kg)</label>
+              <input id="ptWeight" name="ptWeight" type="number" inputmode="numeric" min="0" placeholder="들것 인원 산정용" />
+            </div>
+          </div>
+          <label class="check"><input type="checkbox" name="guardianRide" /> 보호자 동승</label>
+        </fieldset>
+
+        <fieldset class="card" id="s4" data-short="출발지">
+          <legend><span class="step">4</span>출발지 (환자 현재 위치)</legend>
+          <div class="field">
+            <label for="fromType">장소 구분</label>
+            <select id="fromType" name="fromType">
+              <option>자택</option>
+              <option>병원</option>
+              <option>요양병원·요양원</option>
+              <option>기타</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fromAddr">주소 / 병원명 <em>*</em></label>
+            <div class="inline">
+              <input id="fromAddr" name="fromAddr" placeholder="예) 서울 양천구 목동동로 233 / OO병원" required />
+              <button type="button" id="geoBtn" class="btn ghost">현재 위치</button>
+            </div>
+            <input type="hidden" id="fromGeo" name="fromGeo" />
+            <small id="geoStatus" class="hint"></small>
+          </div>
+          <div class="field">
+            <label for="fromDetail">상세 위치</label>
+            <input id="fromDetail" name="fromDetail" placeholder="동·호수 / 병동·병실 (예: 본관 7층 712호)" />
+          </div>
+          <div class="field">
+            <label>엘리베이터</label>
+            <div class="seg small">
+              <label><input type="radio" name="elevator" value="있음" checked /><span>있음</span></label>
+              <label><input type="radio" name="elevator" value="없음(계단)" /><span>없음(계단)</span></label>
+              <label><input type="radio" name="elevator" value="모름" /><span>모름</span></label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="card" id="s5" data-short="환자 상태">
+          <legend><span class="step">5</span>환자 상태</legend>
+          <div class="field">
+            <label for="ptCondition">진단명 / 주요 증상 <em>*</em></label>
+            <textarea id="ptCondition" name="ptCondition" rows="3" placeholder="예) 뇌경색 후 편마비, 퇴원 후 전원 / 낙상 후 고관절 통증" required></textarea>
+          </div>
+          <div class="field">
+            <label id="consciousLabel">의식 상태 <small class="hint" style="display:inline">· 119 구급대 의식 평가(AVPU) 기준</small></label>
+            <div class="seg avpu" role="radiogroup" aria-labelledby="consciousLabel">
+              <label><input type="radio" name="conscious" value="A(명료)" checked /><span><b>A</b>명료<small>눈을 뜨고 묻는 말에 대답해요</small></span></label>
+              <label><input type="radio" name="conscious" value="V(소리에 반응)" /><span><b>V</b>소리에 반응<small>불러야 눈을 뜨거나 대답해요</small></span></label>
+              <label><input type="radio" name="conscious" value="P(통증에 반응)" /><span><b>P</b>통증에만 반응<small>꼬집는 등 아프게 해야 움직여요</small></span></label>
+              <label><input type="radio" name="conscious" value="U(반응 없음)" /><span><b>U</b>반응 없음<small>불러도, 아프게 해도 반응이 없어요</small></span></label>
+            </div>
+            <p class="err warn-line" id="consciousWarn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg><span>통증에만 반응하거나 반응이 없으면 생명이 위급할 수 있어요. 기다리지 말고 지금 <a href="tel:119">119</a>에 신고하세요.</span></p>
+          </div>
+          <div class="field">
+            <label>이동 방법</label>
+            <div class="seg small wrap">
+              <label><input type="radio" name="mobility" value="거동 가능" /><span>거동 가능</span></label>
+              <label><input type="radio" name="mobility" value="휠체어" /><span>휠체어</span></label>
+              <label><input type="radio" name="mobility" value="들것(누워서)" checked /><span>들것(누워서)</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <label>필요 장비 · 처치 (해당 항목 모두 선택)</label>
+            <div class="chips">
+              <label><input type="checkbox" name="equip" value="산소" /><span>산소</span></label>
+              <label><input type="checkbox" name="equip" value="석션" /><span>석션</span></label>
+              <label><input type="checkbox" name="equip" value="수액 유지" /><span>수액 유지</span></label>
+              <label><input type="checkbox" name="equip" value="기관절개관" /><span>기관절개관</span></label>
+              <label><input type="checkbox" name="equip" value="인공호흡기" /><span>인공호흡기</span></label>
+              <label><input type="checkbox" name="equip" value="L-tube/콧줄" /><span>L-tube/콧줄</span></label>
+              <label><input type="checkbox" name="equip" value="소변줄" /><span>소변줄</span></label>
+              <label><input type="checkbox" name="equip" value="격리 필요(감염)" /><span>격리 필요(감염)</span></label>
+            </div>
+          </div>
+          <div class="field" id="o2Field" hidden>
+            <label for="o2Flow">산소 유량 (L/min)</label>
+            <input id="o2Flow" name="o2Flow" type="number" inputmode="decimal" min="0" step="0.5" />
+          </div>
+          <details class="vitals">
+            <summary>활력징후 입력 (알고 있으면)</summary>
+            <div class="grid four">
+              <div class="field"><label for="bp">혈압</label><input id="bp" name="bp" placeholder="120/80" /></div>
+              <div class="field"><label for="hr">맥박</label><input id="hr" name="hr" type="number" inputmode="numeric" /></div>
+              <div class="field"><label for="spo2">SpO₂ %</label><input id="spo2" name="spo2" type="number" inputmode="numeric" /></div>
+              <div class="field"><label for="bt">체온 ℃</label><input id="bt" name="bt" type="number" inputmode="decimal" step="0.1" /></div>
+            </div>
+          </details>
+        </fieldset>
+
+        <fieldset class="card" id="s6" data-short="도착지">
+          <legend><span class="step">6</span>도착지</legend>
+          <div class="field">
+            <label for="toAddr">도착 병원명 / 주소 <em>*</em></label>
+            <input id="toAddr" name="toAddr" placeholder="예) OO대학교병원 응급실 / 자택 주소" required />
+          </div>
+          <details class="er-box">
+            <summary>응급실 실시간 남은 병상 보기 <small>(국립중앙의료원)</small></summary>
+            <div class="er-search">
+              <select id="erSido" aria-label="시·도"></select>
+              <input id="erSigungu" placeholder="구·시·군 (예: 양천구)" aria-label="구·시·군" />
+              <button type="button" id="erBtn" class="btn ghost">조회</button>
+            </div>
+            <small id="erStatus" class="hint"></small>
+            <ul id="erList" class="er-list"></ul>
+          </details>
+          <div class="grid">
+            <div class="field">
+              <label for="toDept">진료과 · 병동</label>
+              <input id="toDept" name="toDept" placeholder="예) 신경과 외래, 입원 병동" />
+            </div>
+            <div class="field">
+              <label for="toTime">병원 예약 시간</label>
+              <input id="toTime" name="toTime" type="time" />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="card" id="s7" data-short="요금">
+          <legend><span class="step">7</span>구급차 종류 · 예상 요금</legend>
+          <div class="field">
+            <label>구급차 종류</label>
+            <div class="seg small">
+              <label><input type="radio" name="ambType" value="일반" checked /><span>일반구급차</span></label>
+              <label><input type="radio" name="ambType" value="특수" /><span>특수구급차</span></label>
+            </div>
+            <div class="table-wrap">
+              <table class="compare pick-일반" id="compareTbl">
+                <caption class="sr">일반구급차와 특수구급차 비교</caption>
+                <thead><tr><th scope="col"><span class="sr">구분</span></th><th scope="col" data-col="일반">일반구급차</th><th scope="col" data-col="특수">특수구급차</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">쓰는 경우</th><td data-col="일반">특수 장비가 필요 없는 이송 (퇴원·전원·외래 등)</td><td data-col="특수">중환자 이송</td></tr>
+                  <tr><th scope="row">장비·인력</th><td data-col="일반">이송단과 통화로 확인</td><td data-col="특수">인공호흡기 등 장비, 응급구조사 동승</td></tr>
+                  <tr><th scope="row">기본요금<br><small>10km 이내</small></th><td data-col="일반" class="num">40,000원</td><td data-col="특수" class="num">95,500원</td></tr>
+                  <tr><th scope="row">1km 추가</th><td data-col="일반" class="num">1,500원</td><td data-col="특수" class="num">2,300원</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <small class="hint src">출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] 이송처치료의 기준 (2026. 7. 13. 개정, 2026. 8. 14. 시행) · 의료기관·이송업체 요금</small>
+            <small class="hint">잘 모르면 일반으로 두고 이송단과 통화로 정하셔도 됩니다.</small>
+            <small id="ambSuggest" class="hint suggest" hidden></small>
+          </div>
+          <div>
+            <div class="field">
+              <label for="distanceKm">예상 이송거리 (km)</label>
+              <input id="distanceKm" name="distanceKm" type="number" inputmode="decimal" min="0" max="500" step="0.1" placeholder="모르면 비워 두세요" />
+              <div class="range">
+                <input type="range" id="distanceRange" min="0" max="60" step="1" value="0" aria-label="예상 이송거리 조절 (km)" />
+                <div class="range-scale" aria-hidden="true"><span>0km</span><span>60km</span></div>
+              </div>
+              <small class="hint"><a id="distanceLink" href="https://map.kakao.com" target="_blank" rel="noopener">카카오맵에서 거리 확인</a></small>
+            </div>
+          </div>
+          <div id="feeBox" class="fee-box" aria-live="polite"></div>
+        </fieldset>
+
+        <fieldset class="card" id="s8" data-short="전달사항">
+          <legend><span class="step">8</span>기타 전달사항</legend>
+          <textarea name="memo" rows="3" placeholder="주차 위치, 공동현관 비밀번호, 챙겨야 할 서류(소견서·영상CD) 등"></textarea>
+          <label class="check consent">
+            <input type="checkbox" name="consent" required />
+            <span>이송을 위해 위 개인정보·건강정보를 수집·이용하는 데 동의합니다. <em>*</em></span>
+          </label>
+        </fieldset>
+
         </div>
+
+        <p class="saved-note" id="savedNote" hidden></p>
 
         <div class="actions">
           <div class="stub">
             <div class="stub-fee"><span id="stubLabel">예상 요금</span><strong id="stubFee">-</strong></div>
-            <div class="stub-prog">
-              <p id="stubProg"></p>
-              <div class="stub-bar" aria-hidden="true"><i id="progBar"></i></div>
-              <p id="stubLeft"></p>
-            </div>
-            <button type="submit" id="ctaBtn" class="btn primary">접수하기</button>
-            <button type="button" class="btn text" data-reset>처음부터 다시 쓰기</button>
+            <p class="stub-prog" id="stubProg"></p>
+            <p class="stub-src">법정 요금 출처: 「응급의료에 관한 법률 시행규칙」 제11조 및 [별표 3] (2026. 7. 13. 개정, 2026. 8. 14. 시행)</p>
+            <button type="button" id="resetBtn" class="btn text">초기화</button>
+            <button type="submit" class="btn primary">접수하기</button>
           </div>
         </div>
       </form>
     </section>
+
   </main>
 
 

@@ -17,8 +17,7 @@
   $("#reqPhone").addEventListener("input", (e) => (e.target.value = formatPhone(e.target.value)));
 
   form.addEventListener("change", (e) => {
-    if (e.target.name === "scene") applyScene(e.target.value);
-    if (e.target.name === "when" || e.target.name === "scene") $("#reserveField").hidden = form.when.value !== "예약";
+    if (e.target.name === "when") $("#reserveField").hidden = form.when.value !== "예약";
     if (e.target.name === "equip") {
       $("#o2Field").hidden = !$$('input[name="equip"]').some((c) => c.value === "산소" && c.checked);
     }
@@ -74,7 +73,7 @@
     );
   });
 
-  const resetForm = () => {
+  $("#resetBtn").addEventListener("click", () => {
     if (!confirm("입력한 내용을 모두 지울까요?")) return;
     form.reset();
     $("#reserveField").hidden = true;
@@ -85,16 +84,14 @@
     $$(".invalid-group", form).forEach((el) => el.classList.remove("invalid-group"));
     $$(".err:not(.warn-line)", form).forEach((el) => el.remove());
     clearDraft();
-    seen.clear();
-    setTimeout(() => { syncBand(); updateProgress(); openSec("s1", true); }, 0);
-  };
-  $$("[data-reset]").forEach((b) => b.addEventListener("click", resetForm));
+    setTimeout(() => { syncBand(); updateProgress(); }, 0);
+  });
 
   // ---------- 검증 ----------
   function labelOf(el) {
     const field = el.closest(".field");
     const lab = field && field.querySelector(":scope > label, :scope > .label");
-    return lab ? (lab.firstChild.textContent || "").trim() : "";
+    return lab ? lab.textContent.replace("*", "").trim() : "";
   }
   function showErr(el, msg) {
     const host = el.closest(".field") || el.closest("label") || el;
@@ -111,15 +108,15 @@
     const e = host.classList.contains("field") ? host.querySelector(":scope > .err:not(.warn-line)") : host.nextElementSibling;
     if (e && e.classList.contains("err")) e.remove();
   }
-  function validate(root = form) {
+  function validate() {
     let firstBad = null;
-    $$(".err:not(.warn-line)", root).forEach((el) => el.remove());
+    $$(".err:not(.warn-line)", form).forEach((el) => el.remove());
     const mark = (el, msg) => {
       el.classList.add("invalid");
       showErr(el, msg || `${labelOf(el) || "이"} 칸을 채워 주세요.`);
       if (!firstBad) firstBad = el;
     };
-    $$("[required]", root).forEach((el) => {
+    $$("[required]", form).forEach((el) => {
       if (el.type === "radio") {
         if (!form[el.name].value) {
           el.closest(".field").classList.add("invalid-group");
@@ -133,15 +130,14 @@
       }
     });
     const phoneDigits = form.reqPhone.value.replace(/\D/g, "");
-    if (root.contains(form.reqPhone) && phoneDigits && (phoneDigits.length < 9 || phoneDigits.length > 11)) mark(form.reqPhone, "전화번호 자릿수를 확인해 주세요. (예: 010-1234-5678)");
-    if (root.contains(form.reserveAt) && form.when.value === "예약" && !form.reserveAt.value) mark(form.reserveAt, "예약 일시를 골라 주세요.");
-    updateProgress();
+    if (phoneDigits && (phoneDigits.length < 9 || phoneDigits.length > 11)) mark(form.reqPhone, "전화번호 자릿수를 확인해 주세요. (예: 010-1234-5678)");
+    if (form.when.value === "예약" && !form.reserveAt.value) mark(form.reserveAt, "예약 일시를 골라 주세요.");
+    updateProgress(true);
 
     if (firstBad) {
-      openSec(firstBad.closest("fieldset").id); // 접힌 칸이면 펼친 뒤 보여 준다
       firstBad.scrollIntoView({ behavior: "smooth", block: "center" });
       if (firstBad.focus) firstBad.focus({ preventScroll: true });
-      const n = $$(".err:not(.warn-line)", root).length;
+      const n = $$(".err:not(.warn-line)", form).length;
       toast(`빠진 칸이 ${n}곳 있어요. 빨간 안내를 확인해 주세요.`);
       return false;
     }
@@ -208,6 +204,7 @@
     return new Date();
   }
   function updateFee() {
+    $("#compareTbl").className = `compare pick-${form.ambType.value}`;
     const f = estimate({
       type: form.ambType.value,
       km: form.distanceKm.value,
@@ -221,14 +218,15 @@
     ].filter(Boolean);
     countTo($("#stubFee"), f.total, f.kmKnown ? "원" : "원~");
     const when = form.when.value === "예약" && form.reserveAt.value ? "예약일" : "지금 출동";
-    const why = f.surchargeReason ? ` · ${when} ${f.surchargeReason.replace(/\(.*\)/, "")} 할증 20%` : "";
+    const why = f.surchargeReason ? ` · ${when} ${f.surchargeReason.replace("(공휴일)", "")} 할증 20%` : "";
     $("#stubLabel").textContent = `예상 요금 · ${f.kmKnown ? `${f.km}km` : "10km 이내"}${why}`;
     $("#feeBox").innerHTML = `
       <div class="fee-total"><span>예상 요금${f.kmKnown ? "" : " (10km 이내 기준)"}</span><strong>${won(f.total)}${f.kmKnown ? "" : " ~"}</strong></div>
       <ul class="fee-lines">${rows.map(([k, v]) => `<li><span>${escapeHtml(k)}</span><span>${v}</span></li>`).join("")}</ul>
       <p class="hint">실제 요금은 환자가 실제 탑승한 거리로 정산되며, 병원 도착 후 30분이 넘게 대기하면 10분당 6,000원이 더해집니다.${
         f.kmKnown ? "" : " 거리를 입력하면 더 정확해집니다."
-      }</p>`;
+      }</p>
+      <p class="hint src">출처: ${escapeHtml(window.Fee.SOURCE)}</p>`;
     // 장비·의식 상태를 보고 특수구급차 권유
     // 통증에만 반응(P)·반응 없음(U)이면 119 안내 + 특수구급차 권유
     const low = /^[PU]/.test(form.conscious.value);
@@ -264,16 +262,6 @@
   const sheet = $("#confirmSheet");
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    // 덜 쓴 칸이 있으면 접수 대신 그 칸으로 데려간다
-    const cur = secs.find((f) => f.classList.contains("open"));
-    if (cur) seen.add(cur.id);
-    const next = secs.find((f) => !secDone(f));
-    if (next) {
-      updateProgress();
-      if (next === cur || next.id === "s8") { openSec(next.id); validate(next); }
-      else openSec(next.id, true);
-      return;
-    }
     if (!validate()) return;
     const d = collect();
     const rows = [
@@ -325,89 +313,51 @@
     document.body.dataset.urgency = form.urgency.value === "긴급" ? "긴급" : form.when.value === "예약" ? "예약" : "일반";
   }
 
-  // ---------- 8칸 여닫기 (지금 쓸 칸 하나만 펼친다) ----------
+  // ---------- 단계줄 (어디까지 썼는지) ----------
   const secs = $$("fieldset[id^='s']", form);
-  const seen = new Set(); // 한 번이라도 펼쳐 본 뒤 넘어간 칸
-  const HINTS = {
-    s1: "상황, 출발 시간", s2: "이름, 연락처, 환자와의 관계", s3: "이름, 나이, 성별", s4: "주소, 엘리베이터",
-    s5: "증상, 의식, 이동 방법, 장비", s6: "병원명, 진료과, 예약 시간", s7: "일반 또는 특수, 이송거리", s8: "전할 말, 개인정보 동의",
-  };
-  function summary(id) {
-    const d = collect();
-    const join = (...a) => a.filter(Boolean).join(" · ");
-    switch (id) {
-      case "s1": return join(d.urgency === "긴급" ? "긴급" : "일반 이송", d.when === "예약" ? `예약 ${d.reserveAt.replace("T", " ")}` : "즉시 출동", d.roundTrip && "왕복");
-      case "s2": return join(d.reqName, d.reqPhone, d.reqRelation);
-      case "s3": return join(d.ptName, `${d.ptAge}세`, d.ptSex, d.ptWeight && `${d.ptWeight}kg`, d.guardianRide && "보호자 동승");
-      case "s4": return join(`${d.fromAddr}${d.fromDetail ? " " + d.fromDetail : ""}`, `엘리베이터 ${d.elevator}`);
-      case "s5": return join(d.ptCondition, `의식 ${d.conscious}`, d.mobility, d.equip.join(", "));
-      case "s6": return join(d.toAddr, d.toDept, d.toTime);
-      case "s7": return join(`${d.ambType}구급차`, d.distanceKm ? `${d.distanceKm}km` : "거리 미정");
-      default: return join("개인정보 동의함", d.memo);
-    }
-  }
-  // 필수 칸이 다 찼는지
-  function secFilled(f) {
-    if (f.id === "s1") return form.when.value !== "예약" || !!form.reserveAt.value;
-    if (f.id === "s2") {
-      const n = form.reqPhone.value.replace(/\D/g, "").length;
-      if (n < 9 || n > 11) return false;
-    }
+  $("#progList").innerHTML = secs
+    .map((f, i) => `<li><a href="#${f.id}" data-sec="${f.id}"><b>${i + 1}</b>${escapeHtml(f.dataset.short)}</a></li>`)
+    .join("");
+  function secDone(f) {
     return $$("[required]", f).every((el) => {
       if (el.type === "radio") return !!form[el.name].value;
       if (el.type === "checkbox") return el.checked;
       return !!el.value.trim();
-    });
+    }) && !(f.id === "s1" && form.when.value === "예약" && !form.reserveAt.value);
   }
-  // 기본값만 있는 칸(긴급도·요금)은 직접 보고 넘어가야 '다 쓴 칸'으로 센다
-  const secDone = (f) => secFilled(f) && (seen.has(f.id) || !["s1", "s7"].includes(f.id));
-
-  function openSec(id, move) {
+  function updateProgress(checkBad) {
+    let n = 0;
     secs.forEach((f) => {
-      const on = f.id === id;
-      f.classList.toggle("open", on);
-      $(".sec-btn", f).setAttribute("aria-expanded", String(on));
-      $(".sec-b", f).hidden = !on;
-    });
-    updateProgress();
-    if (move) {
-      const f = document.getElementById(id);
-      f.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-      $(".sec-btn", f).focus({ preventScroll: true });
-    }
-  }
-  function updateProgress() {
-    const left = [];
-    secs.forEach((f) => {
-      const done = secDone(f), on = f.classList.contains("open");
-      const miss = !done && !on && (seen.has(f.id) || !!$(".err:not(.warn-line)", f));
-      if (!done) left.push(f);
+      const done = secDone(f);
+      if (done) n++;
       f.classList.toggle("done", done);
-      f.classList.toggle("miss", miss);
-      $(".sec-sum", f).textContent = done && !on ? summary(f.id) : HINTS[f.id];
-      $(".sec-st", f).textContent = on ? "작성 중" : done ? "고치기" : miss ? "덜 썼어요" : "";
+      const a = $(`[data-sec="${f.id}"]`);
+      a.classList.toggle("done", done);
+      if (checkBad) a.classList.toggle("bad", !!$(".err:not(.warn-line)", f));
+      else if (done) a.classList.remove("bad");
     });
-    const n = secs.length - left.length;
     $("#progBar").style.width = `${(n / secs.length) * 100}%`;
-    $("#stubProg").textContent = left.length ? `${secs.length}칸 중 ${n}칸 썼어요` : "모두 썼어요";
-    $("#stubLeft").textContent = left.length ? `남은 칸: ${left.map((f) => f.dataset.short).join(", ")}` : "내용을 확인하고 접수하세요.";
-    // 지금 칸만 마치면 끝나는 경우도 '접수하기'
-    const rest = left.filter((f) => !(f.classList.contains("open") && secFilled(f)));
-    $("#ctaBtn").textContent = rest.length ? "이어서 쓰기" : "접수하기";
+    $("#stubProg").innerHTML = n === secs.length ? `${icon("save")}8칸 모두 작성했어요. 접수할 수 있어요.` : `<b>${n}</b> / ${secs.length}칸 작성 · 남은 칸: ${secs.filter((f) => !f.classList.contains("done")).map((f) => escapeHtml(f.dataset.short)).join(", ")}`;
   }
-  secs.forEach((f) =>
-    $(".sec-btn", f).addEventListener("click", () => {
-      const cur = secs.find((x) => x.classList.contains("open"));
-      if (cur) seen.add(cur.id);
-      openSec(f === cur ? null : f.id, f !== cur);
-    })
-  );
-  $$(".next[data-next]", form).forEach((b) =>
-    b.addEventListener("click", () => {
-      seen.add(b.closest("fieldset").id);
-      openSec(b.dataset.next, true);
-    })
-  );
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (!en.isIntersecting) return;
+          $$("#progList a").forEach((a) => a.classList.toggle("now", a.dataset.sec === en.target.id));
+          // 단계줄만 가로로 옮긴다 (scrollIntoView는 페이지까지 움직여 스크롤이 끊김)
+          const cur = $(`#progList a[data-sec="${en.target.id}"]`);
+          const ol = $("#progList");
+          if (cur && ol.scrollWidth > ol.clientWidth) {
+            const li = cur.parentElement;
+            ol.scrollTo({ left: li.offsetLeft - (ol.clientWidth - li.offsetWidth) / 2, behavior: "smooth" });
+          }
+        });
+      },
+      { rootMargin: "-45% 0px -50% 0px" }
+    );
+    secs.forEach((f) => io.observe(f));
+  }
 
   // ---------- 자동 저장 (이 기기에만, 12시간) ----------
   const DRAFT_KEY = "ambulance:draft";
@@ -445,8 +395,6 @@
       else if (el.type === "checkbox") el.checked = Array.isArray(v) ? v.includes(el.value) : false;
       else el.value = v;
     });
-    if (!("scene" in data)) form.scene.value = form.urgency.value === "긴급" ? "urgent" : form.when.value === "예약" ? "reserve" : "transfer";
-    if (data.reqName || data.ptName || data.fromAddr) seen.add("s1");
     // 예전 저장본의 값이 지금 선택지에 없으면 기본값으로 (예: 옛 의식 상태 '명료' → 'A(명료)')
     ["conscious", "mobility"].forEach((n) => {
       if (!form[n].value) { const first = form.querySelector(`input[name="${n}"][checked]`) || form.querySelector(`input[name="${n}"]`); if (first) first.checked = true; }
@@ -454,33 +402,37 @@
     $("#reserveField").hidden = form.when.value !== "예약";
     $("#o2Field").hidden = !$$('input[name="equip"]').some((c) => c.value === "산소" && c.checked);
     const note = $("#savedNote");
-    note.innerHTML = `${icon("save")}<span>지난번에 쓰던 내용을 불러왔어요. 처음부터 쓰려면 '처음부터 다시 쓰기'를 누르세요.</span>`;
+    note.innerHTML = `${icon("save")}<span>지난번에 쓰던 내용을 불러왔어요. 처음부터 쓰려면 아래 초기화를 누르세요.</span>`;
     note.hidden = false;
   }
-  // ---------- 상황 고르기 → 긴급도·출동 시간 채우기 ----------
+  // ---------- 상황 고르기 → 긴급도·출동 시간 미리 채우기 ----------
   const SCENES = {
     urgent: { urgency: "긴급", when: "즉시" },
     transfer: { urgency: "일반", when: "즉시" },
     reserve: { urgency: "일반", when: "예약" },
   };
-  function applyScene(key) {
-    const sc = SCENES[key];
-    if (!sc) return;
-    form.urgency.value = sc.urgency;
-    form.when.value = sc.when;
-  }
+  $$(".scene").forEach((b) =>
+    b.addEventListener("click", () => {
+      const sc = SCENES[b.dataset.scene];
+      form.querySelector(`input[name="urgency"][value="${sc.urgency}"]`).checked = true;
+      form.querySelector(`input[name="when"][value="${sc.when}"]`).checked = true;
+      $("#reserveField").hidden = sc.when !== "예약";
+      $$(".scene").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      syncBand();
+      updateFee();
+      updateProgress();
+      saveDraft();
+      const target = sc.when === "예약" ? $("#s1") : $("#s2");
+      target.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      setTimeout(() => (sc.when === "예약" ? $("#reserveAt") : $("#reqName")).focus({ preventScroll: true }), 450);
+    })
+  );
 
   loadDraft();
   $("#distanceRange").value = Math.min(60, Number(form.distanceKm.value) || 0);
   syncBand();
   updateFee();
-  // 처음엔 1번 칸, 쓰던 내용이 있으면 덜 쓴 첫 칸을 펼친다. 주소 끝에 #s2처럼 적혀 있으면 그 칸
-  const hashSec = secs.find((f) => `#${f.id}` === location.hash);
-  openSec((hashSec || secs.find((f) => !secDone(f)) || secs[0]).id);
-  addEventListener("hashchange", () => {
-    const f = secs.find((x) => `#${x.id}` === location.hash);
-    if (f) openSec(f.id, true);
-  });
+  updateProgress();
 
   // ---------- 응급실 실시간 남은 병상 (우리 서버 → 국립중앙의료원) ----------
   const SIDO = [
@@ -541,9 +493,6 @@
     if (!name) return;
     $("#toAddr").value = `${name} 응급실`;
     $("#toAddr").classList.remove("invalid");
-    clearErr($("#toAddr"));
-    updateProgress();
-    saveDraft();
     toast(`도착지: ${name}`);
   });
 })();
