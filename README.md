@@ -117,15 +117,17 @@
 
 ## 배포
 
-배포 주소: **https://ambulance-server.vercel.app** (Vercel 팀 `saehoon`, 프로젝트 `ambulance-server`)
+배포 주소: **https://ambulance-server.vercel.app** (Vercel 팀 `ifabfaq`, 프로젝트 `ambulance-server`)
 
-Vercel이 GitHub에 자동 연결되어 있지 않아, **GitHub에 push해도 사이트는 바뀌지 않습니다.** Vercel CLI로 직접 배포합니다.
+Vercel이 GitHub 저장소와 연결되어 있어, **`main` 브랜치에 push하면 사이트에 자동으로 배포됩니다.** 다른 브랜치에 push하면 운영 사이트는 그대로 두고 미리보기만 만들어지니, 확인한 뒤 `main`에 합치세요.
+
+자동 배포가 안 될 때만 Vercel CLI로 직접 배포합니다.
 
 ```bash
-npx vercel deploy --prod --scope saehoon
+npx vercel deploy --prod --scope ifabfaq
 ```
 
-> 이 폴더의 Git 커밋 작성자가 Vercel 팀 멤버가 아니면 배포가 막힙니다(`TEAM_ACCESS_REQUIRED`). 그럴 때는 `.git` 폴더를 뺀 복사본에서 배포하세요.
+> 이 폴더의 Git 커밋 작성자가 Vercel 팀 멤버가 아니면 CLI 배포가 막힙니다(`TEAM_ACCESS_REQUIRED`). 그럴 때는 `.git` 폴더를 뺀 복사본에서 배포하세요.
 
 ### 내 컴퓨터에서 실행 (개발용)
 ```bash

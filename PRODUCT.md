@@ -28,7 +28,7 @@ web
 - 응급실 실시간 남은 병상(국립중앙의료원), 현재 위치로 출발지 입력.
 
 ## Capabilities and Constraints
-- Express 서버(`server.js`) + 정적 화면(`public/`), Vercel 배포(CLI 수동 배포, GitHub push로는 바뀌지 않음), 저장은 Upstash Redis.
+- Express 서버(`server.js`) + 정적 화면(`public/`), Vercel 배포(GitHub `main`에 push하면 자동 배포), 저장은 Upstash Redis.
 - 화면은 프레임워크 없는 HTML/CSS/JS. `public/fee.js`는 서버와 화면이 같이 쓴다.
 - 기존 API·요소 id·동작은 유지해야 한다(디자인 교체 시 기능 회귀 금지).
 - 생명이 위급한 응급상황은 119 안내를 항상 눈에 띄게 둔다. 이 서비스는 유료 사설 이송용.
